@@ -16,14 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - name: Check keys
-        env:
-          APP_ID: ${{ secrets.APP_ID }}
-          APP_HASH: ${{ secrets.APP_HASH }}
-        run: |
-          case "$APP_ID" in ''|*[!0-9]*) echo "::error::GitHub secret APP_ID is empty or not numeric. Create API keys at https://my.telegram.org and add APP_ID & APP_HASH under repository Secrets."; exit 1;; esac
-          if [ -z "$APP_HASH" ]; then echo "::error::GitHub secret APP_HASH is empty. Add it under repository Secrets."; exit 1; fi
-
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
 
@@ -49,12 +41,20 @@ jobs:
           APP_ID: ${{ secrets.APP_ID }}
           APP_HASH: ${{ secrets.APP_HASH }}
         run: |
+          F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
           APP_ID=$(echo "$APP_ID" | tr -d '[:space:]')
           APP_HASH=$(echo "$APP_HASH" | tr -d '[:space:]')
+          if [ -z "$APP_ID" ] || [ -z "$APP_HASH" ]; then
+            echo "::warning::Using default APP_ID/APP_HASH already in BuildVars.java. Add your own secrets from https://my.telegram.org later."
+            APP_ID=$(grep -oE 'APP_ID = [0-9]+' "$F" | head -1 | grep -oE '[0-9]+')
+            APP_HASH=$(grep -oE 'APP_HASH = "[0-9a-f]+"' "$F" | head -1 | sed 's/.*"\(.*\)"/\1/')
+          else
+            sed -i "s/APP_ID = [0-9]*;/APP_ID = $APP_ID;/" "$F" || true
+            sed -i "s/APP_HASH = \"[0-9a-f]*\";/APP_HASH = \"$APP_HASH\";/" "$F" || true
+          fi
+          case "$APP_ID" in ''|*[!0-9]*) echo "::error::APP_ID is empty or not numeric"; exit 1;; esac
+          if [ -z "$APP_HASH" ]; then echo "::error::APP_HASH is empty"; exit 1; fi
           printf '%s = %s\n' "APP_ID" "$APP_ID" "APP_HASH" "$APP_HASH" > API_KEYS
-          F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-          sed -i "s/APP_ID = [0-9]*;/APP_ID = $APP_ID;/" $F || true
-          sed -i "s/APP_HASH = \"[0-9a-f]*\";/APP_HASH = \"$APP_HASH\";/" $F || true
 
       - name: Apply kgram mod
         run: bash telegyou-mod.sh && bash telegyou-ui.sh
