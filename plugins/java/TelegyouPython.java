@@ -1,0 +1,62 @@
+package org.telegram.messenger;
+
+import android.content.Context;
+
+import com.chaquo.python.PyObject;
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+
+/**
+ * Telegyou + плагины: мост к Python (Chaquopy).
+ * Система плагинов - функция exteraGram (exteraSquad), github.com/exteraSquad/exteraGram, GPL-3.0.
+ * Класс лежит в модуле приложения и вызывается из TelegyouPlugins через рефлексию.
+ */
+public class TelegyouPython {
+
+    private static synchronized PyObject module(Context c) {
+        if (!Python.isStarted()) {
+            Python.start(new AndroidPlatform(c.getApplicationContext()));
+        }
+        return Python.getInstance().getModule("telegyou_plugins");
+    }
+
+    public static String loadAll(Context c, String folder, String disabledJson) {
+        return module(c).callAttr("load_all", folder, disabledJson).toString();
+    }
+
+    public static String engineInfo(Context c) {
+        return module(c).callAttr("engine_info").toString();
+    }
+
+    public static String settings(Context c, String id) {
+        return module(c).callAttr("settings_json", id).toString();
+    }
+
+    public static void setSetting(Context c, String id, String key, String json) {
+        module(c).callAttr("set_setting", id, key, json);
+    }
+
+    public static void click(Context c, String id, int index) {
+        module(c).callAttr("click_setting", id, index);
+    }
+
+    public static String logs(Context c) {
+        return module(c).callAttr("logs").toString();
+    }
+
+    public static String dispatchSendMessage(Context c, int account, String paramsJson) {
+        return module(c).callAttr("dispatch_send_message", account, paramsJson).toString();
+    }
+
+    public static String dispatchHook(Context c, String kind, String name, int account, String payloadJson) {
+        return module(c).callAttr("dispatch_hook", kind, name, account, payloadJson).toString();
+    }
+
+    public static String getMenuItems(Context c, String menuType) {
+        return module(c).callAttr("get_menu_items", menuType).toString();
+    }
+
+    public static String invokeMenuItem(Context c, String pluginId, String itemId, String contextJson) {
+        return module(c).callAttr("invoke_menu_item", pluginId, itemId, contextJson).toString();
+    }
+}

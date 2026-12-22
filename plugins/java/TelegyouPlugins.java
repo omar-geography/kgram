@@ -1,0 +1,851 @@
+package org.telegram.messenger;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+
+/**
+ * Telegyou + плагины: управление файлами плагинов.
+ * Система плагинов и формат .plugin - функция exteraGram (exteraSquad),
+ * github.com/exteraSquad/exteraGram, GPL-3.0.
+ */
+public class TelegyouPlugins {
+
+    public static final String CREDIT = "Плагины — функция exteraGram (exteraSquad), github.com/exteraSquad/exteraGram";
+
+    public static class Info {
+        public String file, id, name, author, version, description, error;
+        public boolean enabled;
+    }
+
+    private static final ArrayList<Info> list = new ArrayList<>();
+    private static volatile boolean loading;
+    private static String engine = "";
+    private static String lastError = "";
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("telegyou_plugins", Context.MODE_PRIVATE);
+    }
+
+    public static File folder() {
+        File f = new File(ApplicationLoader.applicationContext.getFilesDir(), "plugins");
+        if (!f.exists()) {
+            f.mkdirs();
+        }
+        return f;
+    }
+
+    private static Method bridge(String name, Class<?>... types) throws Exception {
+        Class<?> c = Class.forName("org.telegram.messenger.TelegyouPython");
+        return c.getMethod(name, types);
+    }
+
+    public static synchronized ArrayList<Info> getList() {
+        return new ArrayList<>(list);
+    }
+
+    public static String engine() {
+        return engine;
+    }
+
+    public static String lastError() {
+        return lastError;
+    }
+
+    public static boolean isLoading() {
+        return loading;
+    }
+
+    /** Общий выключатель всех плагинов. */
+    public static boolean masterOn() {
+        return prefs().getBoolean("master", false);
+    }
+
+    public static void setMaster(boolean on) {
+        prefs().edit().putBoolean("master", on).apply();
+    }
+
+    /** Показывали ли предупреждение про дизайн. */
+    public static boolean warned() {
+        return prefs().getBoolean("design_warned", false);
+    }
+
+    public static void setWarned() {
+        prefs().edit().putBoolean("design_warned", true).apply();
+    }
+
+    /** Запуск при старте приложения: с небольшой задержкой и защитой от цикла крашей. */
+    public static void startAsync() {
+        if (!masterOn()) {
+            return;
+        }
+        try {
+            if (prefs().getBoolean("loading_crash_guard", false)) {
+                prefs().edit().putBoolean("loading_crash_guard", false).apply();
+                lastError = "Плагины пропущены после сбоя при прошлом запуске";
+                return;
+            }
+            String[] files = folder().list();
+            if (files == null || files.length == 0) {
+                return;
+            }
+        } catch (Throwable t) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> reloadAsync(null), 1500);
+    }
+
+    public static void reloadAsync(final Runnable done) {
+        if (loading) {
+            return;
+        }
+        loading = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                reloadNow();
+                loading = false;
+                if (done != null) {
+                    AndroidUtilities.runOnUIThread(done);
+                }
+            }
+        }, "telegyou-plugins").start();
+    }
+
+    private static void reloadNow() {
+        ArrayList<Info> out = new ArrayList<>();
+        try {
+            prefs().edit().putBoolean("loading_crash_guard", true).commit();
+            Context c = ApplicationLoader.applicationContext;
+            engine = (String) bridge("engineInfo", Context.class).invoke(null, c);
+            String disabled = masterOn() ? prefs().getString("disabled", "[]") : "[\"*\"]";
+            String json = (String) bridge("loadAll", Context.class, String.class, String.class)
+                    .invoke(null, c, folder().getAbsolutePath(), disabled);
+            JSONArray a = new JSONArray(json);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Info p = new Info();
+                p.file = o.optString("file");
+                p.id = o.optString("id");
+                p.name = o.optString("name");
+                p.author = o.optString("author");
+                p.version = o.optString("version");
+                p.description = o.optString("description");
+                p.error = o.optString("error");
+                p.enabled = o.optBoolean("enabled");
+                out.add(p);
+            }
+            lastError = "";
+        } catch (Throwable t) {
+            Throwable r = t.getCause() != null ? t.getCause() : t;
+            lastError = r.getClass().getSimpleName() + ": " + r.getMessage();
+            FileLog.e(t);
+        } finally {
+            try {
+                prefs().edit().putBoolean("loading_crash_guard", false).apply();
+            } catch (Throwable ignored) {
+            }
+        }
+        synchronized (TelegyouPlugins.class) {
+            list.clear();
+            list.addAll(out);
+        }
+    }
+
+    public static boolean isDisabled(String id) {
+        try {
+            JSONArray a = new JSONArray(prefs().getString("disabled", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                if (id.equals(a.optString(i))) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static void setEnabled(String id, boolean enabled) {
+        try {
+            JSONArray a = new JSONArray(prefs().getString("disabled", "[]"));
+            JSONArray b = new JSONArray();
+            for (int i = 0; i < a.length(); i++) {
+                if (!id.equals(a.optString(i))) {
+                    b.put(a.optString(i));
+                }
+            }
+            if (!enabled) {
+                b.put(id);
+            }
+            prefs().edit().putString("disabled", b.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean delete(String file) {
+        if (file == null || file.contains("..")) {
+            return false;
+        }
+        if (file.startsWith("ElyxPlugins/") && file.indexOf('/', 12) < 0) {
+            return deleteTree(new File(folder(), file));
+        }
+        if (file.contains("/")) {
+            return false;
+        }
+        return new File(folder(), file).delete();
+    }
+
+    private static boolean deleteTree(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) {
+            for (File k : kids) {
+                deleteTree(k);
+            }
+        }
+        return f.delete();
+    }
+
+    private static final long MAX_SIZE = 8L * 1024 * 1024;
+
+    static boolean isArchive(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".elyx") || n.endsWith(".eaf") || n.endsWith(".zip");
+    }
+
+    /** Все поддерживаемые виды: .plugin, .py, .elyx, .eaf и zip-архивы с плагинами. */
+    public static boolean isSupported(String name) {
+        if (name == null) {
+            return false;
+        }
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".plugin") || n.endsWith(".py") || isArchive(n);
+    }
+
+    /** Убрать BOM в начале .plugin/.py (exteraGram требует файл без BOM). */
+    private static void stripBom(File f) {
+        try {
+            byte[] head = new byte[3];
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            int n = in.read(head);
+            in.close();
+            if (n == 3 && (head[0] & 0xFF) == 0xEF && (head[1] & 0xFF) == 0xBB && (head[2] & 0xFF) == 0xBF) {
+                byte[] all = new byte[(int) f.length()];
+                java.io.DataInputStream d = new java.io.DataInputStream(new java.io.FileInputStream(f));
+                d.readFully(all);
+                d.close();
+                OutputStream o = new FileOutputStream(f);
+                o.write(all, 3, all.length - 3);
+                o.close();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean hasEntry(File dir, int depth) {
+        if (dir == null || !dir.isDirectory()) {
+            return false;
+        }
+        for (String n : new String[]{"refmap.yaml", "refmap.yml", "refmap.json", "main.py", "main.pyc"}) {
+            if (new File(dir, n).exists()) {
+                return true;
+            }
+        }
+        File[] kids = dir.listFiles();
+        if (depth > 0 && kids != null && kids.length == 1 && kids[0].isDirectory()) {
+            return hasEntry(kids[0], depth - 1);
+        }
+        return false;
+    }
+
+    /** Найти файлы .plugin/.py в распакованном zip (до 2 уровней вложенности). */
+    private static void collectPlugins(File dir, int depth, ArrayList<File> out) {
+        File[] kids = dir.listFiles();
+        if (kids == null) {
+            return;
+        }
+        for (File k : kids) {
+            String n = k.getName().toLowerCase(java.util.Locale.ROOT);
+            if (k.isDirectory()) {
+                if (depth > 0 && !n.startsWith("__macosx")) {
+                    collectPlugins(k, depth - 1, out);
+                }
+            } else if (n.endsWith(".plugin") || n.endsWith(".py")) {
+                out.add(k);
+            }
+        }
+    }
+
+    /** Распаковка архива .elyx/.eaf в ElyxPlugins/<имя>/ с защитой от выхода за папку. */
+    private static boolean unzip(File zip, File dst) {
+        long total = 0;
+        try {
+            String root = dst.getCanonicalPath() + File.separator;
+            java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.FileInputStream(zip));
+            java.util.zip.ZipEntry e;
+            byte[] buf = new byte[8192];
+            int count = 0;
+            while ((e = z.getNextEntry()) != null) {
+                if (++count > 2000) {
+                    throw new java.io.IOException("too many files");
+                }
+                File out = new File(dst, e.getName());
+                if (!out.getCanonicalPath().startsWith(root)) {
+                    throw new java.io.IOException("bad path " + e.getName());
+                }
+                if (e.isDirectory()) {
+                    out.mkdirs();
+                    continue;
+                }
+                out.getParentFile().mkdirs();
+                OutputStream o = new FileOutputStream(out);
+                int n;
+                while ((n = z.read(buf)) > 0) {
+                    total += n;
+                    if (total > 64L * 1024 * 1024) {
+                        o.close();
+                        throw new java.io.IOException("archive too big");
+                    }
+                    o.write(buf, 0, n);
+                }
+                o.close();
+            }
+            z.close();
+            return true;
+        } catch (Throwable t) {
+            FileLog.e(t);
+            deleteTree(dst);
+            return false;
+        }
+    }
+
+    /** Копирует выбранный файл в папку плагинов. Возвращает имя файла или null. */
+    public static String install(Context c, Uri uri) {
+        return install(c, uri, null, "Из файла");
+    }
+
+    /** Установка: из выбора файла (uri) или из чата Telegram (file). */
+    public static String install(Context c, Uri uri, File file, String source) {
+        return install(c, uri, file, source, null);
+    }
+
+    /** displayName — настоящее имя файла (в кэше Telegram файл может называться иначе). */
+    public static String install(Context c, Uri uri, File file, String source, String displayName) {
+        String name = displayName != null && displayName.length() > 0 ? displayName : (file != null ? file.getName() : null);
+        if (uri != null) try {
+            Cursor cur = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cur != null) {
+                if (cur.moveToFirst()) {
+                    name = cur.getString(0);
+                }
+                cur.close();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (name == null && uri != null) {
+            name = uri.getLastPathSegment();
+        }
+        if (name == null) {
+            return null;
+        }
+        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        // расширение в нижнем регистре: X.PLUGIN -> X.plugin
+        int dot = name.indexOf('.');
+        if (dot > 0) {
+            name = name.substring(0, dot) + name.substring(dot).toLowerCase(java.util.Locale.ROOT);
+        }
+        if (!isSupported(name)) {
+            return null;
+        }
+        final boolean archive = isArchive(name);
+        File target = archive ? new File(ApplicationLoader.applicationContext.getCacheDir(), "plugin_upload.zip") : new File(folder(), name);
+        try (InputStream in = file != null ? new java.io.FileInputStream(file) : c.getContentResolver().openInputStream(uri);
+             OutputStream out = new FileOutputStream(target)) {
+            if (in == null) {
+                return null;
+            }
+            byte[] buf = new byte[8192];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_SIZE) {
+                    throw new java.io.IOException("too big");
+                }
+                out.write(buf, 0, n);
+            }
+            out.close();
+            if (archive) {
+                String dir = name.replaceAll("(\\.zip)$", "").replaceAll("\\.(elyx|eaf)$", "");
+                File dst = new File(new File(folder(), "ElyxPlugins"), dir);
+                deleteTree(dst);
+                dst.mkdirs();
+                boolean ok = unzip(target, dst);
+                target.delete();
+                if (!ok) {
+                    return null;
+                }
+                if (hasEntry(dst, 2)) {
+                    remember("ElyxPlugins/" + dir, source);
+                    return "ElyxPlugins/" + dir;
+                }
+                // обычный zip: внутри файлы .plugin/.py — ставим каждый как отдельный плагин
+                ArrayList<File> found = new ArrayList<>();
+                collectPlugins(dst, 2, found);
+                String first = null;
+                for (File pf : found) {
+                    String pn = pf.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+                    File to = new File(folder(), pn);
+                    to.delete();
+                    if (pf.renameTo(to)) {
+                        stripBom(to);
+                        remember(pn, source);
+                        if (first == null) {
+                            first = pn;
+                        }
+                    }
+                }
+                deleteTree(dst);
+                return first;
+            }
+            stripBom(target);
+            remember(name, source);
+            return name;
+        } catch (Throwable t) {
+            target.delete();
+            FileLog.e(t);
+            return null;
+        }
+    }
+
+    private static void remember(String file, String source) {
+        prefs().edit().putString("src_" + file, source).putLong("time_" + file, System.currentTimeMillis()).apply();
+    }
+
+    public static String source(String file) {
+        return prefs().getString("src_" + file, "");
+    }
+
+    public static long installedAt(String file) {
+        long t = prefs().getLong("time_" + file, 0);
+        if (t == 0) {
+            t = new File(folder(), file).lastModified();
+        }
+        return t;
+    }
+
+    private static long sizeOf(File f) {
+        if (f.isDirectory()) {
+            long n = 0;
+            File[] kids = f.listFiles();
+            if (kids != null) {
+                for (File k : kids) {
+                    n += sizeOf(k);
+                }
+            }
+            return n;
+        }
+        return f.length();
+    }
+
+    public static String sizeText(String file) {
+        long b = sizeOf(new File(folder(), file));
+        if (b < 1024 * 1024) {
+            return String.format(java.util.Locale.US, "%.1f KB", b / 1024f);
+        }
+        return String.format(java.util.Locale.US, "%.2f MB", b / 1048576f);
+    }
+
+    public static boolean isPluginName(String name) {
+        return isSupported(name);
+    }
+
+    /** Установка по ссылке (прямая ссылка на файл, ссылки GitHub /blob/ превращаются в raw). */
+    public static void installFromUrl(final Context c, final String link, final Runnable done) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String result = null;
+                String err = null;
+                File tmp = null;
+                try {
+                    String u = link.trim();
+                    if (!u.startsWith("http://") && !u.startsWith("https://")) {
+                        u = "https://" + u;
+                    }
+                    java.util.regex.Matcher gm = java.util.regex.Pattern.compile("^https?://github\\.com/([^/]+)/([^/]+)/blob/(.+)$").matcher(u);
+                    if (gm.find()) {
+                        u = "https://raw.githubusercontent.com/" + gm.group(1) + "/" + gm.group(2) + "/" + gm.group(3);
+                    }
+                    java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    con.setConnectTimeout(15000);
+                    con.setReadTimeout(20000);
+                    con.setInstanceFollowRedirects(true);
+                    int code = con.getResponseCode();
+                    if (code != 200) {
+                        throw new java.io.IOException("HTTP " + code);
+                    }
+                    String name = null;
+                    String cd = con.getHeaderField("Content-Disposition");
+                    if (cd != null) {
+                        java.util.regex.Matcher m = java.util.regex.Pattern.compile("filename\\*?=(?:UTF-8'')?\"?([^\";]+)").matcher(cd);
+                        if (m.find()) {
+                            name = java.net.URLDecoder.decode(m.group(1), "UTF-8");
+                        }
+                    }
+                    if (name == null) {
+                        String path = con.getURL().getPath();
+                        name = path.substring(path.lastIndexOf('/') + 1);
+                        name = java.net.URLDecoder.decode(name, "UTF-8");
+                    }
+                    if (!isSupported(name)) {
+                        throw new java.io.IOException(TelegyouLang.t("по ссылке не файл плагина") + " (" + name + ")");
+                    }
+                    File dir = new File(ApplicationLoader.applicationContext.getCacheDir(), "plugin_dl");
+                    dir.mkdirs();
+                    tmp = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                    InputStream in = con.getInputStream();
+                    OutputStream out = new FileOutputStream(tmp);
+                    byte[] buf = new byte[8192];
+                    int n;
+                    long total = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        total += n;
+                        if (total > MAX_SIZE) {
+                            out.close();
+                            in.close();
+                            throw new java.io.IOException(TelegyouLang.t("файл больше 8 МБ"));
+                        }
+                        out.write(buf, 0, n);
+                    }
+                    out.close();
+                    in.close();
+                    result = install(c, null, tmp, TelegyouLang.t("По ссылке"));
+                    if (result == null) {
+                        err = TelegyouLang.t("Не удалось установить");
+                    }
+                } catch (Throwable t) {
+                    err = t.getMessage();
+                    FileLog.e(t);
+                } finally {
+                    if (tmp != null) {
+                        tmp.delete();
+                    }
+                }
+                final String fr = result;
+                final String fe = err;
+                AndroidUtilities.runOnUIThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            android.widget.Toast.makeText(c, fr != null ? TelegyouLang.t("Установлен: ") + fr : TelegyouLang.t("Ошибка: ") + fe, android.widget.Toast.LENGTH_LONG).show();
+                        } catch (Throwable ignored) {
+                        }
+                        if (fr != null && masterOn()) {
+                            reloadAsync(done);
+                        } else if (done != null) {
+                            done.run();
+                        }
+                    }
+                });
+            }
+        }, "telegyou-plugin-dl").start();
+    }
+
+    /** Нажали на файл плагина в чате: спросить и установить. */
+    public static void offerInstall(final android.app.Activity a, final File f, final String name) {
+        String meta = "";
+        try {
+            if (name.toLowerCase().endsWith(".plugin") || name.toLowerCase().endsWith(".py")) {
+                String txt = new String(readHead(f), "UTF-8");
+                for (String k : new String[]{"__name__", "__version__", "__author__", "__description__"}) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^" + k + "\\s*=\\s*[\"'](.*?)[\"']", java.util.regex.Pattern.MULTILINE).matcher(txt);
+                    if (m.find()) {
+                        meta += k.replace("_", "") + ": " + m.group(1) + "\n";
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(a);
+        b.setTitle(TelegyouLang.t("Установить плагин?"));
+        b.setMessage(name + "\n" + String.format(java.util.Locale.US, "%.1f KB", f.length() / 1024f) + "\n\n" + meta + "\n" + TelegyouLang.t("Плагины — разработка команды exteraGram. Ставьте только плагины от тех, кому доверяете."));
+        b.setPositiveButton(TelegyouLang.t(masterOn() ? "Установить" : "Установить и включить"), new org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener() {
+            @Override
+            public void onClick(org.telegram.ui.ActionBar.AlertDialog d, int w) {
+                String r = install(a, null, f, TelegyouLang.t("Из чата Telegram"), name);
+                if (r != null) {
+                    if (!masterOn()) {
+                        setMaster(true);
+                    }
+                    reloadAsync(null);
+                    android.widget.Toast.makeText(a, TelegyouLang.t("Установлен и включён: ") + r, android.widget.Toast.LENGTH_LONG).show();
+                } else {
+                    android.widget.Toast.makeText(a, TelegyouLang.t("Не удалось установить"), android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        b.setNegativeButton(TelegyouLang.t("Отмена"), null);
+        b.show();
+    }
+
+    private static byte[] readHead(File f) throws Exception {
+        java.io.FileInputStream in = new java.io.FileInputStream(f);
+        byte[] buf = new byte[(int) Math.min(f.length(), 65536)];
+        int n = in.read(buf);
+        in.close();
+        return n <= 0 ? new byte[0] : java.util.Arrays.copyOf(buf, n);
+    }
+
+    /** Поделиться плагином (архивы .elyx упаковываются обратно в zip). */
+    public static void share(android.app.Activity a, Info p) {
+        try {
+            File src = new File(folder(), p.file);
+            File dir = new File(a.getFilesDir(), "cache");
+            dir.mkdirs();
+            File out;
+            if (src.isDirectory()) {
+                out = new File(dir, src.getName() + ".elyx");
+                java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(out));
+                zipDir(z, src, "");
+                z.close();
+            } else {
+                out = new File(dir, src.getName());
+                InputStream in = new java.io.FileInputStream(src);
+                OutputStream o = new FileOutputStream(out);
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) {
+                    o.write(b, 0, n);
+                }
+                in.close();
+                o.close();
+            }
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(a, ApplicationLoader.getApplicationId() + ".provider", out);
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            i.setType("application/octet-stream");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(android.content.Intent.createChooser(i, p.name));
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
+    private static void zipDir(java.util.zip.ZipOutputStream z, File dir, String prefix) throws Exception {
+        File[] kids = dir.listFiles();
+        if (kids == null) {
+            return;
+        }
+        byte[] b = new byte[8192];
+        for (File k : kids) {
+            if (k.isDirectory()) {
+                zipDir(z, k, prefix + k.getName() + "/");
+            } else {
+                z.putNextEntry(new java.util.zip.ZipEntry(prefix + k.getName()));
+                InputStream in = new java.io.FileInputStream(k);
+                int n;
+                while ((n = in.read(b)) > 0) {
+                    z.write(b, 0, n);
+                }
+                in.close();
+                z.closeEntry();
+            }
+        }
+    }
+
+    /** Настройки плагина (create_settings) в виде JSON. */
+    public static String settingsJson(String id) {
+        try {
+            return (String) bridge("settings", Context.class, String.class).invoke(null, ApplicationLoader.applicationContext, id);
+        } catch (Throwable t) {
+            return "[]";
+        }
+    }
+
+    public static void setSetting(String id, String key, String jsonValue) {
+        try {
+            bridge("setSetting", Context.class, String.class, String.class, String.class).invoke(null, ApplicationLoader.applicationContext, id, key, jsonValue);
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
+    public static void clickSetting(String id, int index) {
+        try {
+            bridge("click", Context.class, String.class, int.class).invoke(null, ApplicationLoader.applicationContext, id, index);
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
+    public static String logs() {
+        try {
+            return (String) bridge("logs", Context.class).invoke(null, ApplicationLoader.applicationContext);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    public static class MenuItem {
+        public String pluginId;
+        public String itemId;
+        public String text;
+        public String subtext;
+        public String menuType;
+        public int priority;
+    }
+
+    /** Перехват отправки сообщения для плагинов. Возвращает true, если отправка отменена плагином. */
+    public static boolean onSendMessage(int account, SendMessagesHelper.SendMessageParams params) {
+        if (!masterOn() || params == null) {
+            return false;
+        }
+        try {
+            org.json.JSONObject jo = new org.json.JSONObject();
+            jo.put("message", params.message != null ? params.message : "");
+            jo.put("peer", params.peer);
+            jo.put("reply_to_msg_id", params.replyToMsg != null ? params.replyToMsg.getId() : 0);
+            String resStr = (String) bridge("dispatchSendMessage", Context.class, int.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, account, jo.toString());
+            if (resStr == null || resStr.length() == 0) {
+                return false;
+            }
+            org.json.JSONObject res = new org.json.JSONObject(resStr);
+            if (res.optBoolean("cancel", false)) {
+                return true;
+            }
+            if (res.optBoolean("modify", false)) {
+                org.json.JSONObject p = res.optJSONObject("params");
+                if (p != null && p.has("message")) {
+                    params.message = p.optString("message", params.message);
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        return false;
+    }
+
+    public static boolean dispatchHook(String kind, String name, int account, String payloadJson) {
+        if (!masterOn()) {
+            return false;
+        }
+        try {
+            String resStr = (String) bridge("dispatchHook", Context.class, String.class, String.class, int.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, kind, name, account, payloadJson != null ? payloadJson : "{}");
+            if (resStr != null && resStr.length() > 0) {
+                org.json.JSONObject res = new org.json.JSONObject(resStr);
+                return res.optBoolean("cancel", false);
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        return false;
+    }
+
+    public static ArrayList<MenuItem> getMenuItems(String menuType) {
+        ArrayList<MenuItem> out = new ArrayList<>();
+        if (!masterOn()) {
+            return out;
+        }
+        try {
+            String raw = (String) bridge("getMenuItems", Context.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, menuType != null ? menuType : "");
+            JSONArray arr = new JSONArray(raw != null ? raw : "[]");
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                MenuItem item = new MenuItem();
+                item.pluginId = o.optString("plugin_id", "");
+                item.itemId = o.optString("item_id", "");
+                item.text = o.optString("text", "");
+                item.subtext = o.optString("subtext", "");
+                item.menuType = o.optString("menu_type", "");
+                item.priority = o.optInt("priority", 0);
+                if (item.text.length() > 0) {
+                    out.add(item);
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        return out;
+    }
+
+    public static String invokeMenuItem(String pluginId, String itemId, String contextJson) {
+        try {
+            String raw = (String) bridge("invokeMenuItem", Context.class, String.class, String.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, pluginId, itemId, contextJson != null ? contextJson : "{}");
+            if (raw != null && raw.length() > 0) {
+                org.json.JSONObject o = new org.json.JSONObject(raw);
+                if (!o.optBoolean("ok", true)) {
+                    return o.optString("error", "error");
+                }
+            }
+            return null;
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return t.getMessage();
+        }
+    }
+
+    /** Добавить пункты меню плагинов (MESSAGE_CONTEXT_MENU) в контекстное меню сообщения. */
+    public static void addChatMenuItems(
+            final Context c,
+            final org.telegram.ui.ActionBar.ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout,
+            final org.telegram.ui.ActionBar.Theme.ResourcesProvider resourceProvider,
+            final MessageObject selectedObject,
+            final Runnable closeMenu) {
+        if (!masterOn() || c == null || popupLayout == null || selectedObject == null) {
+            return;
+        }
+        try {
+            ArrayList<MenuItem> items = getMenuItems("MESSAGE_CONTEXT_MENU");
+            if (items.isEmpty()) {
+                return;
+            }
+            final org.json.JSONObject ctx = new org.json.JSONObject();
+            ctx.put("message_id", selectedObject.getId());
+            ctx.put("dialog_id", selectedObject.getDialogId());
+            ctx.put("text", selectedObject.messageText != null ? selectedObject.messageText.toString() : "");
+            if (selectedObject.messageOwner != null && selectedObject.messageOwner.from_id != null) {
+                ctx.put("sender_id", MessageObject.getPeerId(selectedObject.messageOwner.from_id));
+            }
+            for (int i = 0; i < items.size(); i++) {
+                final MenuItem item = items.get(i);
+                org.telegram.ui.ActionBar.ActionBarMenuSubItem cell = new org.telegram.ui.ActionBar.ActionBarMenuSubItem(c, i == 0, i == items.size() - 1, resourceProvider);
+                cell.setTextAndIcon(item.text, R.drawable.settings_plugins);
+                if (item.subtext != null && item.subtext.length() > 0) {
+                    cell.setSubtext(item.subtext);
+                }
+                cell.setOnClickListener(new android.view.View.OnClickListener() {
+                    @Override
+                    public void onClick(android.view.View v) {
+                        if (closeMenu != null) {
+                            closeMenu.run();
+                        }
+                        final String err = invokeMenuItem(item.pluginId, item.itemId, ctx.toString());
+                        if (err != null && err.length() > 0) {
+                            android.widget.Toast.makeText(c, err, android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+                popupLayout.addView(cell, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, 48));
+            }
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+}
