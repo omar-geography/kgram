@@ -1533,6 +1533,7 @@ import android.widget.FrameLayout;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.GhostMode;
 import org.telegram.messenger.TelegyouDeletedArchive;
 import org.telegram.messenger.TelegyouLang;
