@@ -647,6 +647,8 @@ cat > "$M/assets/telegyou/index.html" <<'TGYHTML'
     padding: 5px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   }
+  body.rtl #dock-bar { direction: ltr; }
+  body.rtl #dock-bar .nav-btn span { direction: rtl; }
   body.light-mode .dock-bar {
     border-color: rgba(0, 0, 0, 0.16);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
@@ -892,6 +894,29 @@ function T(s) {
   }
 }
 
+function localizeStaticUi(root) {
+  try {
+    const sample = T('Архив');
+    const rtl = /[\u0600-\u06FF]/.test(sample);
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = rtl ? 'ar' : (sample === 'Archive' ? 'en' : (sample === 'Архів' ? 'uk' : 'ru'));
+    document.body.classList.toggle('rtl', rtl);
+  } catch (_) {}
+  if (!root || !document.createTreeWalker) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script,style,textarea,input,[contenteditable="true"],#archive-list,.swipe-fg')) return;
+    const raw = node.nodeValue || '';
+    const text = raw.trim();
+    if (!/[А-Яа-яЁё]/.test(text)) return;
+    const translated = T(text);
+    if (translated && translated !== text) node.nodeValue = raw.replace(text, translated);
+  });
+}
+
 function nativeOpen(page) { if (NATIVE) NATIVE.open(page); else showToast(T('Доступно внутри Telegram')); }
 
 function syncFromNative() {
@@ -1021,6 +1046,7 @@ function closeModal(id) {
 
 function openNotifications() {
   renderNotifs();
+  localizeStaticUi(document.getElementById('notif-modal'));
   document.getElementById('notif-modal').classList.add('open');
 }
 
@@ -1028,6 +1054,7 @@ function renderNotifs() {
   const box = document.getElementById('notif-list');
   if (!state.notifs.length) {
     box.innerHTML = `<p class="subtext" style="text-align:center;padding:18px 0;">Нет новых уведомлений</p>`;
+    localizeStaticUi(box);
     return;
   }
   box.innerHTML = state.notifs.map(n => `
@@ -1039,6 +1066,7 @@ function renderNotifs() {
       </div>
     </div>
   `).join('');
+  localizeStaticUi(box);
   attachSwipeHandlers('#notif-list .swipe-fg', (el) => {
     const id = Number(el.parentElement.dataset.notifId);
     state.notifs = state.notifs.filter(x => x.id !== id);
@@ -1291,6 +1319,7 @@ function render() {
           Выбранная пометка появляется рядом со временем у сообщений, которые собеседник удалил, а прозрачность делает их бледнее.
         </p>
       `;
+      localizeStaticUi(document.body);
       return;
     }
 
@@ -1313,6 +1342,7 @@ function render() {
           </div>
         `).join('')}
       `;
+      localizeStaticUi(document.body);
       return;
     }
 
@@ -1466,6 +1496,7 @@ function render() {
       </div>
     `;
   }
+  localizeStaticUi(document.body);
 }
 
 function tgyTick() {

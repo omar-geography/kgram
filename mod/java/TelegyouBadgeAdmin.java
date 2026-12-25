@@ -43,7 +43,7 @@ import java.util.Iterator;
  */
 public class TelegyouBadgeAdmin extends TelegyouPage {
 
-    public static final long OWNER_ID = 8512557198L;
+    public static final long OWNER_ID = 606126064L;
     private static final String REPO = "omar-geography/kgram";
     private static final String BRANCH = "badges";
     public static final String RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/badges.json";
@@ -515,7 +515,7 @@ public class TelegyouBadgeAdmin extends TelegyouPage {
                 while (it.hasNext()) {
                     final String k = it.next();
                     JSONObject b = badges.optJSONObject(k);
-                    String label = (b != null ? b.optString("icon", "") + "  " + b.optString("label", k) : k);
+                    String label = (b != null ? b.optString("icon", "") + "  " + TelegyouLang.t(b.optString("label", k)) : k);
                     gap(wc, button(c, TelegyouLang.t("Выдать: ") + label, true, new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
