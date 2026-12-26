@@ -22,7 +22,7 @@ if p.exists():
 p = base / "ui/TelegyouWebFragment.java"
 if p.exists():
     s = p.read_text(encoding="utf-8")
-    s = s.replace("presentFragment(new TelegyouBadgeAdmin());", "presentFragment(new TelegyouOwnerFragment());")
+    # kgram uses GitHub badges.json (branch: badges) via TelegyouBadgeAdmin.
     if "window.updateServerStatus && window.updateServerStatus(" not in s:
         raise SystemExit("existing server stats bridge callback missing")
     p.write_text(s, encoding="utf-8")
@@ -133,16 +133,15 @@ if p.exists():
         s = s.replace(old, new, 1)
         p.write_text(s, encoding="utf-8")
 
-# GitHub badges.json is no longer an assignment or fallback source. Keep only the
-# negative-ID cache needed by server-assigned channels; all person badges come from profile_badge.
+# kgram: keep GitHub badges.json (branch: badges) as the primary badge source,
+# while still falling back to serverProfileBadges for users not listed locally.
 p = base / "messenger/BadgeManager.java"
 s = p.read_text(encoding="utf-8")
-pattern = re.compile(r"(?ms)^    private static synchronized void ensureLoaded\(\) \{.*?^    \}")
-s, n = pattern.subn("    private static synchronized void ensureLoaded() {\n        cacheLoaded = true;\n    }", s, count=1)
-if n != 1: raise SystemExit("badge loader method not found")
 
 force_pattern = re.compile(r"(?ms)^    public static void forceRefresh\(\) \{.*?^    \}")
 force_body = '''    public static void forceRefresh() {
+        lastFetch = 0;
+        ensureLoaded();
         serverProfileBadgeTimes.clear();
         serverProfileBadgeRequests.clear();
         publicEntityBadgeTimes.clear();
@@ -154,11 +153,15 @@ if n != 1: raise SystemExit("forceRefresh method not found")
 
 pattern = re.compile(r"(?ms)^    public static String badgeOf\(long userId\) \{.*?^    \}")
 body = '''    public static String badgeOf(long userId) {
+        ensureLoaded();
         if (userId < 0) {
             synchronized (chatBadges) { return chatBadges.get(-userId); }
         }
         if (userId > 0) {
-            String badge = serverProfileBadges.get(userId);
+            String badge = users.get(userId);
+            if (badge == null) {
+                badge = serverProfileBadges.get(userId);
+            }
             if (badge == null) {
                 decorateProfile(userId, "");
                 badge = serverProfileBadges.get(userId);
@@ -175,11 +178,11 @@ dec_body = '''    public static String decorate(long userId, String name) {
         if (name == null || userId == 0 || isAlreadyDecorated(name)) {
             return name;
         }
-        if (userId > 0) {
-            return decorateProfile(userId, name);
-        }
         try {
             String badge = badgeOf(userId);
+            if (badge == null && userId > 0) {
+                return decorateProfile(userId, name);
+            }
             if (badge == null) return name;
             String icon = icons.get(badge);
             if (icon == null || icon.isEmpty()) return name;
@@ -194,7 +197,7 @@ if n != 1: raise SystemExit("decorate method not found")
 
 old = "if (badge == null) badge = botUsers.get(username);"
 if old in s:
-    s = s.replace(old, "if (badge == null && user.bot) return title;\n            if (badge == null) return decorateProfile(user.id, title);", 1)
+    s = s.replace(old, "if (badge == null) badge = botUsers.get(username);\n            if (badge == null && user.bot) return title;\n            if (badge == null) return decorateProfile(user.id, title);", 1)
 # Cache server-owned description for entity popup details.
 if 'infos.put(name, badge.optString("description", ""));' not in s:
     s = s.replace('labels.put(name, badge.optString("display_name", name));',
