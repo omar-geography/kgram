@@ -5,39 +5,39 @@
       "icon": "👑",
       "image": "badges/owner.png",
       "svg": "badges/owner.svg",
-      "info": "Этот пользователь владелец мода"
+      "info": "هذا المستخدم هو مالك التطبيق"
     },
     "tester": {
       "label": "tester",
       "icon": "🖊️",
       "image": "badges/tester.png",
-      "info": "Этот человек тестирует мод"
+      "info": "هذا المستخدم يختبر التطبيق"
     },
     "iconartist": {
       "label": "Icon Artist",
       "icon": "🎨",
       "image": "badges/iconartist.png",
       "svg": "badges/iconartist.svg",
-      "info": "Этот человек нарисовал основную иконку приложения"
+      "info": "هذا المستخدم صمّم الأيقونة الرئيسية للتطبيق"
     },
     "official": {
       "label": "official",
       "icon": "📢",
       "image": "badges/mainchannel.png",
       "svg": "badges/mainchannel.svg",
-      "info": "Этот канал является официальным источником kgram"
+      "info": "هذه القناة هي المصدر الرسمي لـ kgram"
     },
     "iconartist2": {
       "label": "Icon Artist 2",
       "icon": "🎨",
       "image": "badges/iconartist2.png",
-      "info": "Этот человек нарисовал иконки приложения kgram"
+      "info": "هذا المستخدم صمّم أيقونات تطبيق kgram"
     },
     "developer": {
-      "label": "Разработчик",
+      "label": "مطور",
       "icon": "🛠️",
       "image": "badges/developer.png",
-      "info": "Этот пользователь разработчик мода",
+      "info": "هذا المستخدم مطوّر التطبيق",
       "svg": "badges/developer.svg"
     }
   },
