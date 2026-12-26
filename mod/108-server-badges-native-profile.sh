@@ -88,7 +88,7 @@ if home.exists():
         markup_anchor = m_ver.group(1)
         markup = markup_anchor + """
         <div class="server-count-pill" id="serverCountCard" role="status" aria-live="polite">
-          <span class="server-count-caption">Количество подключенных пользователей</span>
+          <span class="server-count-caption">عدد المستخدمين المتصلين</span>
           <strong class="server-count-value" id="serverCountValue">—</strong>
         </div>"""
         h = h.replace(markup_anchor, markup, 1)
