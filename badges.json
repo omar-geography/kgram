@@ -41,6 +41,11 @@
       "svg": "badges/developer.svg"
     }
   },
-  "users": {},
-  "channels": {}
+  "users": {
+    "606126064": "owner"
+  },
+  "channels": {},
+  "bots": {
+    "telegyouserverconnectionbot": "official"
+  }
 }

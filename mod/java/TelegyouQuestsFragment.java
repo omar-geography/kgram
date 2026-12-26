@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.telegram.messenger.TelegyouExpressive;
@@ -23,6 +24,8 @@ import java.util.List;
 public class TelegyouQuestsFragment extends TelegyouPage {
 
     private boolean refreshedOnOpen;
+    private boolean ownerStatusRequested;
+    private boolean isOwnerAdmin;
 
     private static class QuestProgress extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +100,11 @@ public class TelegyouQuestsFragment extends TelegyouPage {
 
     @Override
     protected void build(Context c, LinearLayout list) {
+        if (!TelegyouDataConsent.isPaired(c)) {
+            TelegyouDataConsent.addGate(c, list, () -> { if (fragmentView != null) rebuild(); });
+            return;
+        }
+        TelegyouDataConsent.addSettings(c, list);
         if (!refreshedOnOpen) {
             refreshedOnOpen = true;
             TelegyouQuests.refreshAsync(new Runnable() {
@@ -109,14 +117,23 @@ public class TelegyouQuestsFragment extends TelegyouPage {
             });
         }
 
+        if (!ownerStatusRequested) {
+            ownerStatusRequested = true;
+            TelegyouTestQuest.call("admin_status", (result, error) -> {
+                isOwnerAdmin = result != null && result.optBoolean("is_admin", false);
+                if (isOwnerAdmin && fragmentView != null) rebuild();
+            });
+        }
+
         boolean m3 = TelegyouExpressive.design();
         boolean dark = Theme.isCurrentThemeDark();
         int accent = m3 ? TelegyouExpressive.m3Accent(dark) : TelegyouTheme.accent();
         int onAccent = m3 ? TelegyouExpressive.onM3Accent(dark) : TelegyouTheme.onAccent();
-        int progressTrack = m3 ? TelegyouExpressive.surfaceContainerHigh(dark) : 0x22FFFFFF;
+        int progressTrack = m3 ? TelegyouExpressive.surfaceContainerHigh(dark) : Theme.getColor(Theme.key_windowBackgroundGray);
+        int surface = m3 ? TelegyouExpressive.surfaceContainer(dark) : Theme.getColor(Theme.key_windowBackgroundWhite);
+        int ink = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
 
         List<TelegyouQuests.Quest> qs = TelegyouQuests.all();
-        List<TelegyouQuests.Reward> inv = TelegyouQuests.inventory();
         int doneCount = 0;
         for (TelegyouQuests.Quest q : qs) {
             if (TelegyouQuests.progress(q.id) >= q.target) {
@@ -124,20 +141,40 @@ public class TelegyouQuestsFragment extends TelegyouPage {
             }
         }
 
+        if (isOwnerAdmin) {
+            LinearLayout adminCard = TelegyouUi.card(c);
+            adminCard.setPadding(TelegyouUi.dp(18), TelegyouUi.dp(14), TelegyouUi.dp(18), TelegyouUi.dp(14));
+            adminCard.addView(TelegyouUi.text(c, TelegyouLang.t("Панель владельца"), 16, ink, true));
+            TextView adminButton = TelegyouUi.textRaw(c, TelegyouLang.t("Пользователи и выдача бейджей"), 14, onAccent, true);
+            adminButton.setGravity(Gravity.CENTER);
+            adminButton.setPadding(TelegyouUi.dp(14), TelegyouUi.dp(10), TelegyouUi.dp(14), TelegyouUi.dp(10));
+            adminButton.setBackground(TelegyouUi.accentGrad(18));
+            adminButton.setOnClickListener(v -> {
+                TelegyouUi.tick(v);
+                presentFragment(new TelegyouOwnerFragment());
+            });
+            add(adminCard, adminButton, 10);
+            add(list, adminCard, 12);
+        }
+
         // Верхняя карточка сводки
         LinearLayout hero = TelegyouUi.card(c);
+        hero.setBackground(Theme.createRoundRectDrawable(TelegyouUi.dp(26), surface));
         hero.setPadding(TelegyouUi.dp(20), TelegyouUi.dp(18), TelegyouUi.dp(20), TelegyouUi.dp(18));
-        hero.addView(TelegyouUi.text(c, TelegyouLang.t("Прогресс и награды"), 19, Color.WHITE, true));
+        hero.addView(TelegyouUi.text(c, TelegyouLang.t("Прогресс и награды"), 19, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), true));
         TextView sub = TelegyouUi.text(c,
-                TelegyouLang.t("Выполнено: ") + doneCount + " / " + qs.size()
-                        + "  •  " + TelegyouLang.t("В инвентаре: ") + inv.size(),
-                14, 0xB3FFFFFF, false);
+                TelegyouLang.t("Выполнено: ") + doneCount + " / " + qs.size(),
+                14, Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), false);
         add(hero, sub, 6);
+        View overall = new QuestProgress(c, qs.isEmpty() ? 0f : (float) doneCount / qs.size(), progressTrack, accent);
+        LinearLayout.LayoutParams overallParams = new LinearLayout.LayoutParams(-1, TelegyouUi.dp(8));
+        overallParams.topMargin = TelegyouUi.dp(12);
+        hero.addView(overall, overallParams);
 
-        TextView refreshBtn = TelegyouUi.textRaw(c, TelegyouLang.t("Обновить квесты"), 14, onAccent, true);
+        TextView refreshBtn = TelegyouUi.textRaw(c, TelegyouLang.t("Обновить квесты"), 14, ink, true);
         refreshBtn.setGravity(Gravity.CENTER);
         refreshBtn.setPadding(TelegyouUi.dp(16), TelegyouUi.dp(10), TelegyouUi.dp(16), TelegyouUi.dp(10));
-        refreshBtn.setBackground(TelegyouUi.accentGrad(20));
+        refreshBtn.setBackground(Theme.createRoundRectDrawable(TelegyouUi.dp(999), m3 ? TelegyouExpressive.primaryContainer(dark) : progressTrack));
         refreshBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -156,95 +193,60 @@ public class TelegyouQuestsFragment extends TelegyouPage {
         add(hero, refreshBtn, 12);
         list.addView(hero);
 
-        // Стрики (огонёк у имени в чатах)
-        LinearLayout st = TelegyouUi.card(c);
-        st.addView(TelegyouUi.arrowRow(c, "\uD83D\uDD25 " + TelegyouLang.t("Мои стрики"), TelegyouLang.t("дни общения подряд"), new TelegyouUi.OnClick() {
-            @Override
-            public void run() {
-                presentFragment(new TelegyouStreakListFragment());
-            }
-        }));
-        add(list, st, 12);
-
-        // Инвентарь
-        list.addView(TelegyouUi.section(c, TelegyouLang.t("Инвентарь")));
-        if (inv.isEmpty()) {
-            list.addView(TelegyouUi.note(c, TelegyouLang.t("Пока нет наград. Выполняй квесты ниже — и награды появятся здесь.")));
-        } else {
-            LinearLayout invCard = TelegyouUi.card(c);
-            final long uid = myId();
-            for (int i = 0; i < inv.size(); i++) {
-                final TelegyouQuests.Reward r = inv.get(i);
-                final boolean active = isActive(r, uid);
-                if (i > 0) {
-                    invCard.addView(TelegyouUi.divider(c));
-                }
-                LinearLayout row = new LinearLayout(c);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(TelegyouUi.dp(18), TelegyouUi.dp(14), TelegyouUi.dp(16), TelegyouUi.dp(14));
-
-                TextView ic = TelegyouUi.text(c, r.icon + " ", 22, Color.WHITE, false);
-                row.addView(ic);
-
-                LinearLayout col = new LinearLayout(c);
-                col.setOrientation(LinearLayout.VERTICAL);
-                col.addView(TelegyouUi.text(c, r.label, 15.5f, Color.WHITE, true));
-                col.addView(TelegyouUi.text(c, typeLabel(r.type) + (active ? " • " + TelegyouLang.t("выбрано") : ""),
-                        13, 0x99FFFFFF, false));
-                row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                TextView pill = active
-                        ? TelegyouUi.textRaw(c, TelegyouLang.t("Снять"), 13, onAccent, true)
-                        : TelegyouUi.text(c, TelegyouLang.t("Надеть"), 13, Color.WHITE, true);
-                pill.setPadding(TelegyouUi.dp(14), TelegyouUi.dp(8), TelegyouUi.dp(14), TelegyouUi.dp(8));
-                pill.setBackground(active ? TelegyouUi.accentGrad(18) : TelegyouUi.glass(18));
-                pill.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        TelegyouUi.tick(v);
-                        activate(r, uid, !active);
-                        rebuild();
-                    }
-                });
-                TelegyouUi.press(pill);
-                row.addView(pill);
-                invCard.addView(row);
-            }
-            list.addView(invCard);
-        }
-
         // Список квестов
         list.addView(TelegyouUi.section(c, TelegyouLang.t("Квесты")));
         if (qs.isEmpty()) {
             list.addView(TelegyouUi.note(c, TelegyouLang.t("Квесты пока не загрузились. Нажми «Обновить квесты».")));
         } else {
-            LinearLayout qCard = TelegyouUi.card(c);
+            LinearLayout qCard = new LinearLayout(c);
+            qCard.setOrientation(LinearLayout.VERTICAL);
             for (int i = 0; i < qs.size(); i++) {
                 TelegyouQuests.Quest q = qs.get(i);
-                if (i > 0) {
-                    qCard.addView(TelegyouUi.divider(c));
-                }
+                
                 int cur = Math.min(TelegyouQuests.progress(q.id), q.target);
                 boolean done = cur >= q.target;
                 TelegyouQuests.Reward rw = TelegyouQuests.reward(q.rewardId);
-                String rwText = rw != null ? (rw.icon + " " + rw.label) : "";
+                String rwText = rw != null ? rw.label : "";
 
                 LinearLayout row = new LinearLayout(c);
                 row.setOrientation(LinearLayout.VERTICAL);
+                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                shape.setColor(surface);
+                float outer = TelegyouUi.dp(24), inner = TelegyouUi.dp(10);
+                float topRadius = i == 0 ? outer : inner;
+                float bottomRadius = i == qs.size() - 1 ? outer : inner;
+                shape.setCornerRadii(new float[]{topRadius, topRadius, topRadius, topRadius, bottomRadius, bottomRadius, bottomRadius, bottomRadius});
+                row.setBackground(shape);
                 row.setPadding(TelegyouUi.dp(18), TelegyouUi.dp(14), TelegyouUi.dp(18), TelegyouUi.dp(14));
 
                 LinearLayout top = new LinearLayout(c);
                 top.setOrientation(LinearLayout.HORIZONTAL);
                 top.setGravity(Gravity.CENTER_VERTICAL);
                 top.addView(TelegyouUi.text(c, (done ? "✓ " : "") + q.title, 16,
-                        done ? accent : Color.WHITE, true),
+                        done ? accent : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), true),
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                top.addView(TelegyouUi.text(c, cur + " / " + q.target, 13, 0xCCFFFFFF, true));
+                top.addView(TelegyouUi.text(c, cur + " / " + q.target, 13, Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), true));
+                if (rw != null) {
+                    if (rw.iconUrl != null && rw.iconUrl.startsWith("https://")) {
+                        ImageView rewardIcon = new ImageView(c);
+                        rewardIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        rewardIcon.setContentDescription(TelegyouLang.t("Награда: ") + rw.label);
+                        LinearLayout.LayoutParams rewardIconParams = new LinearLayout.LayoutParams(TelegyouUi.dp(32), TelegyouUi.dp(32));
+                        rewardIconParams.leftMargin = TelegyouUi.dp(8);
+                        rewardIconParams.rightMargin = TelegyouUi.dp(8);
+                        top.addView(rewardIcon, rewardIconParams);
+                        TelegyouBadgeImage.load(c, rw.id, rw.iconUrl, rewardIcon, TelegyouUi.dp(128));
+                    } else {
+                        TextView rewardEmoji = TelegyouUi.text(c, rw.icon, 21, Color.WHITE, false);
+                        LinearLayout.LayoutParams rewardEmojiParams = new LinearLayout.LayoutParams(TelegyouUi.dp(32), TelegyouUi.dp(32));
+                        rewardEmojiParams.leftMargin = TelegyouUi.dp(8);
+                        top.addView(rewardEmoji, rewardEmojiParams);
+                    }
+                }
                 row.addView(top);
 
                 TextView d = TelegyouUi.text(c, q.desc + (rwText.length() > 0 ? " • " + TelegyouLang.t("Награда: ") + rwText : ""),
-                        13, 0x99FFFFFF, false);
+                        13, Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), false);
                 add(row, d, 4);
 
                 float frac = q.target > 0 ? Math.min(1f, (float) cur / q.target) : 0f;
@@ -253,7 +255,9 @@ public class TelegyouQuestsFragment extends TelegyouPage {
                 tp.topMargin = TelegyouUi.dp(8);
                 row.addView(track, tp);
 
-                qCard.addView(row);
+                LinearLayout.LayoutParams rowParams = TelegyouUi.matchWrap();
+                rowParams.topMargin = i == 0 ? 0 : TelegyouUi.dp(3);
+                qCard.addView(row, rowParams);
             }
             list.addView(qCard);
         }

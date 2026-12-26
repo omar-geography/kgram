@@ -61,12 +61,9 @@ public class TelegyouBadgeAdmin extends TelegyouPage {
     private EditText streakDays;
     private String streakStatus = "";
 
+    /** Owner actions are exposed only after the server verifies the private allowlist. */
     public static boolean isOwner(int account) {
-        try {
-            return UserConfig.getInstance(account).getClientUserId() == OWNER_ID;
-        } catch (Throwable t) {
-            return false;
-        }
+        return false;
     }
 
     /** BadgeManager: сначала ветка badges, если её нет — старый адрес. */
