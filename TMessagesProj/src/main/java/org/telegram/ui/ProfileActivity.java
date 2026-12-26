@@ -5328,6 +5328,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
         avatarImage = new AvatarImageView(context) {
+            private final android.graphics.Paint telegyouHalo = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                if (userId != 0 && userId == getUserConfig().getClientUserId()
+                        && org.telegram.messenger.TelegyouExpressive.design() && getWidth() > dp(6) && getHeight() > dp(6)
+                        && currentExpandAnimatorValue < 0.01f && !needInsetForStories()) {
+                    telegyouHalo.setStyle(android.graphics.Paint.Style.STROKE);
+                    telegyouHalo.setStrokeWidth(dp(3));
+                    telegyouHalo.setColor(org.telegram.messenger.TelegyouExpressive.primaryContainer(Theme.isCurrentThemeDark()));
+                    float radius = Math.min(getWidth(), getHeight()) / 2f - dp(2);
+                    canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, radius, telegyouHalo);
+                }
+            }
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(info);
@@ -13656,6 +13670,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_TEXT_DETAIL_MULTILINE_2:
                 case VIEW_TYPE_TEXT_DETAIL:
                     TextDetailCell detailCell = (TextDetailCell) holder.itemView;
+                    if (myProfile && org.telegram.messenger.TelegyouExpressive.design()
+                            && (position == phoneRow || position == usernameRow || position == birthdayRow)) {
+                        android.graphics.drawable.Drawable card = Theme.createRoundRectDrawable(dp(24),
+                                org.telegram.messenger.TelegyouExpressive.surfaceContainer(Theme.isCurrentThemeDark()));
+                        detailCell.setBackground(new android.graphics.drawable.InsetDrawable(card, dp(12), dp(2), dp(12), dp(2)));
+                    } else {
+                        detailCell.setBackground(null);
+                    }
                     boolean containsQr = false;
                     boolean containsGift = false;
                     if (position == birthdayRow) {
@@ -15707,6 +15729,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 color1 = Theme.adaptHSV(peerColor.getBgColor1(false), +.05f, -.04f);
                 color2 = applyPeerColor2(color2);
                 iconColor = Color.WHITE;
+            }
+            if (org.telegram.messenger.TelegyouExpressive.design() && peerColor == null) {
+                boolean telegyouFabDark = Theme.isCurrentThemeDark();
+                color1 = org.telegram.messenger.TelegyouExpressive.m3Accent(telegyouFabDark);
+                iconColor = org.telegram.messenger.TelegyouExpressive.onM3Accent(telegyouFabDark);
+                color2 = ColorUtils.blendARGB(color1, iconColor, 0.12f);
+                android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable();
+                normal.setColor(color1);
+                normal.setCornerRadius(dp(17));
+                android.graphics.drawable.GradientDrawable pressed = new android.graphics.drawable.GradientDrawable();
+                pressed.setColor(color2);
+                pressed.setCornerRadius(dp(24));
+                android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+                states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+                states.addState(new int[]{}, normal);
+                if (writeButtonBgFor != writeButton || writeButtonBgColors[0] != color1 || writeButtonBgColors[1] != color2 || writeButtonBgColors[2] != iconColor) {
+                    writeButton.setBackground(states);
+                    writeButton.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+                    writeButtonBgFor = writeButton;
+                    writeButtonBgColors[0] = color1;
+                    writeButtonBgColors[1] = color2;
+                    writeButtonBgColors[2] = iconColor;
+                }
+                return;
             }
             if (writeButtonBgFor == writeButton && writeButtonBgColors[0] == color1 && writeButtonBgColors[1] == color2 && writeButtonBgColors[2] == iconColor) {
                 return;

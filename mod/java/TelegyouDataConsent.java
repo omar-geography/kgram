@@ -1,0 +1,178 @@
+package org.telegram.ui;
+
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.messenger.TelegyouExpressive;
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.Intent;
+import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
+
+/** Explicit opt-in and Telegram-backed Supabase account pairing for quests and inventory. */
+public final class TelegyouDataConsent {
+    private static final String PREFS = "telegyou_data_consent";
+    // Show at most one automatic recovery prompt per process.
+    private static boolean recoveryPromptShown;
+    private TelegyouDataConsent() {}
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+    public static boolean isPaired(Context c) { return prefs(c).getBoolean("paired", false) && !TelegyouBannerFragment.requiresPairing(c); }
+
+    public static void maybeShowFirstRun() {
+        AndroidUtilities.runOnUIThread(() -> {
+            Activity activity = LaunchActivity.instance;
+            if (activity == null || isPaired(activity) || (prefs(activity).getBoolean("prompt_seen", false) && !TelegyouBannerFragment.requiresPairing(activity))) return;
+            try {
+                if (org.telegram.messenger.UserConfig.getInstance(org.telegram.messenger.UserConfig.selectedAccount).getClientUserId() <= 0) return;
+            } catch (Throwable ignored) { return; }
+            if (TelegyouBannerFragment.requiresPairing(activity)) {
+                if (recoveryPromptShown) return;
+                recoveryPromptShown = true;
+            }
+            prefs(activity).edit().putBoolean("prompt_seen", true).apply();
+            showConsent(activity, () -> start(activity));
+        });
+    }
+
+    public static void addGate(Context c, LinearLayout list, Runnable onPaired) {
+        TextView info = new TextView(c);
+        info.setText("Квесты и инвентарь доступны после подключения. Telegram ID будет передан Supabase для сохранения бейджей, прогресса квестов, уведомлений и наград. Подтверждение выполняется ботом Telegyou. При переустановке восстановление возможно после повторного входа в тот же Telegram аккаунт.");
+        info.setTextSize(15);
+        info.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+        list.addView(info, TelegyouUi.matchWrap());
+        TextView connect = button(c, "Подключить сохранение", () -> showConsent(c, () -> start(c)));
+        list.addView(connect, TelegyouUi.matchWrap());
+        TextView check = button(c, "Я подтвердил в Telegram — проверить", () ->
+                TelegyouTestQuest.pairingStatus((result, error) -> {
+                    if (error == null && result != null && result.optBoolean("linked", false)) {
+                        prefs(c).edit().putBoolean("paired", true).apply();
+                        if (onPaired != null) onPaired.run();
+                    } else if (error != null) {
+                        new AlertDialog.Builder(c).setMessage("Не удалось проверить подключение к серверу. Повторите попытку позже или подключитесь заново.").setPositiveButton("Понятно", null).show();
+                    } else {
+                        new AlertDialog.Builder(c).setMessage("Привязка ещё не подтверждена. Откройте бота по ссылке из Telegyou и нажмите Start.").setPositiveButton("Понятно", null).show();
+                    }
+                }));
+        list.addView(check, TelegyouUi.matchWrap());
+    }
+
+    public static void addSettings(Context c, LinearLayout list) {
+        TextView settings = button(c, "Сохранение и привязка Telegram", () ->
+                showConsent(c, () -> start(c)));
+        LinearLayout.LayoutParams p = TelegyouUi.matchWrap();
+        p.topMargin = AndroidUtilities.dp(8);
+        list.addView(settings, p);
+    }
+
+    private static TextView button(Context c, String label, Runnable action) {
+        TextView v = new TextView(c);
+        v.setText(label);
+        v.setTextSize(15);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+        v.setOnClickListener(view -> action.run());
+        return v;
+    }
+
+    public static void openFromSettings(Context c) { showConsent(c, () -> start(c)); }
+
+    private static void showConsent(Context c, Runnable accepted) {
+        LinearLayout panel = new LinearLayout(c);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+
+        TextView symbol = new TextView(c);
+        symbol.setText("✦");
+        symbol.setTextSize(30);
+        symbol.setGravity(Gravity.CENTER);
+        symbol.setTextColor(TelegyouExpressive.primaryContainer());
+        symbol.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(28), TelegyouExpressive.primaryContainer()));
+        LinearLayout.LayoutParams symbolParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(64), AndroidUtilities.dp(64));
+        symbolParams.gravity = Gravity.CENTER_HORIZONTAL;
+        symbolParams.bottomMargin = AndroidUtilities.dp(16);
+        panel.addView(symbol, symbolParams);
+
+        TextView heading = new TextView(c);
+        heading.setText("Сохраняй прогресс и награды");
+        heading.setTextSize(20);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        heading.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        panel.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView message = new TextView(c);
+        message.setText("С согласия Telegram ID будет передан Supabase и привязан к профилю. Так сохраняются бейджи, квесты, уведомления и награды; после переустановки сервер сможет найти прежние данные, когда ты снова подтвердишь Telegram.");
+        message.setTextSize(14);
+        message.setLineSpacing(AndroidUtilities.dp(3), 1f);
+        message.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(-1, -2);
+        messageParams.topMargin = AndroidUtilities.dp(12);
+        panel.addView(message, messageParams);
+
+        LinearLayout detail = new LinearLayout(c);
+        detail.setOrientation(LinearLayout.VERTICAL);
+        detail.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        detail.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(22), TelegyouExpressive.surfaceContainerHigh()));
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(-1, -2);
+        detailParams.topMargin = AndroidUtilities.dp(16);
+        panel.addView(detail, detailParams);
+        addConsentPoint(c, detail, "✓", "Подключение только после твоего согласия");
+        addConsentPoint(c, detail, "↻", "Подтверждение в официальном боте Telegyou");
+        addConsentPoint(c, detail, "◇", "Квесты и инвентарь откроются после привязки");
+
+        TextView footer = new TextView(c);
+        footer.setText("Можно отказаться сейчас и подключить позже из Квестов или Инвентаря.");
+        footer.setTextSize(12);
+        footer.setTextColor(Theme.getColor(Theme.key_dialogTextGray));
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
+        footerParams.topMargin = AndroidUtilities.dp(12);
+        panel.addView(footer, footerParams);
+
+        new AlertDialog.Builder(c)
+                .setTitle("Подключение к Telegyou")
+                .setView(panel)
+                .setNegativeButton("Пока нет", null)
+                .setPositiveButton("Подключить", (dialog, which) -> {
+                    prefs(c).edit().putBoolean("consent", true).apply();
+                    accepted.run();
+                }).show();
+    }
+
+    private static void addConsentPoint(Context c, LinearLayout list, String icon, String label) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView mark = new TextView(c);
+        mark.setText(icon);
+        mark.setTextSize(17);
+        mark.setGravity(Gravity.CENTER);
+        mark.setTextColor(TelegyouExpressive.primaryContainer());
+        row.addView(mark, new LinearLayout.LayoutParams(AndroidUtilities.dp(30), AndroidUtilities.dp(30)));
+        TextView text = new TextView(c);
+        text.setText(label);
+        text.setTextSize(13);
+        text.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textParams.leftMargin = AndroidUtilities.dp(8);
+        row.addView(text, textParams);
+        list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private static void start(Context c) {
+        TelegyouTestQuest.startTelegramPairing((result, error) -> {
+            if (error != null || result == null || result.optString("bot_url").isEmpty()) {
+                new AlertDialog.Builder(c).setMessage("Не удалось открыть безопасное подключение. Проверьте соединение и повторите попытку.").setPositiveButton("Понятно", null).show();
+                return;
+            }
+            try {
+                c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(result.getString("bot_url"))));
+            } catch (Throwable ignored) {}
+        });
+    }
+}

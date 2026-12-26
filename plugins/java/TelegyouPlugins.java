@@ -26,12 +26,14 @@ public class TelegyouPlugins {
     public static final String CREDIT = "Плагины — функция exteraGram (exteraSquad), github.com/exteraSquad/exteraGram";
 
     public static class Info {
-        public String file, id, name, author, version, description, error;
+        public String file, id, name, author, version, description, icon, error;
         public boolean enabled;
     }
 
     private static final ArrayList<Info> list = new ArrayList<>();
     private static volatile boolean loading;
+    private static volatile boolean hasActivePlugins;
+    private static int pendingReloads;
     private static String engine = "";
     private static String lastError = "";
 
@@ -86,51 +88,115 @@ public class TelegyouPlugins {
         prefs().edit().putBoolean("design_warned", true).apply();
     }
 
+    public static boolean safeMode() {
+        return prefs().getBoolean("safe_mode", false);
+    }
+
+    public static boolean canRun() {
+        return masterOn() && !safeMode();
+    }
+
+    public static void setSafeMode(boolean safe) {
+        prefs().edit().putBoolean("safe_mode", safe).apply();
+        if (!safe) lastError = "";
+    }
+
     /** Запуск при старте приложения: с небольшой задержкой и защитой от цикла крашей. */
-    public static void startAsync() {
-        if (!masterOn()) {
-            return;
-        }
+    private static boolean started;
+
+    public static synchronized void startAsync() {
+        if (started) return;
+        started = true;
         try {
             if (prefs().getBoolean("loading_crash_guard", false)) {
-                prefs().edit().putBoolean("loading_crash_guard", false).apply();
-                lastError = "Плагины пропущены после сбоя при прошлом запуске";
-                return;
+                prefs().edit().putBoolean("safe_mode", true).putBoolean("loading_crash_guard", false).commit();
+                lastError = "Плагины остановлены после сбоя при прошлом запуске";
+            }
+            JSONArray saved = new JSONArray(prefs().getString("inventory", "[]"));
+            synchronized (TelegyouPlugins.class) {
+                list.clear();
+                File root = folder().getCanonicalFile();
+                String rootPath = root.getPath() + File.separator;
+                for (int i = 0; i < saved.length(); i++) {
+                    JSONObject o = saved.optJSONObject(i);
+                    if (o == null) continue;
+                    Info p = new Info();
+                    p.file = o.optString("file");
+                    if (p.file.isEmpty() || p.file.contains("..")) continue;
+                    File stored = new File(root, p.file).getCanonicalFile();
+                    if (!stored.getPath().startsWith(rootPath) || !stored.exists()) continue;
+                    p.id = o.optString("id");
+                    p.name = o.optString("name");
+                    p.author = o.optString("author");
+                    p.version = o.optString("version");
+                    p.description = o.optString("description");
+                    p.icon = o.optString("icon");
+                    p.error = o.optString("error");
+                    p.enabled = false;
+                    list.add(p);
+                }
+                com.exteragram.messenger.plugins.PluginsController.getInstance().refresh();
             }
             String[] files = folder().list();
-            if (files == null || files.length == 0) {
-                return;
-            }
+            if (files == null || files.length == 0 || !canRun()) return;
         } catch (Throwable t) {
+            lastError = "Не удалось восстановить список плагинов";
+            FileLog.e(t);
             return;
         }
         AndroidUtilities.runOnUIThread(() -> reloadAsync(null), 1500);
     }
 
-    public static void reloadAsync(final Runnable done) {
-        if (loading) {
-            return;
+    // Serialize lifecycle callbacks with loading and teardown, off the UI thread.
+    private static final java.util.concurrent.ExecutorService worker =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "telegyou-plugins"));
+    private static volatile String currentEvent;
+
+    public static void onAppEvent(String event) {
+        currentEvent = event;
+        if (!loading && !hasActivePlugins) return;
+        worker.execute(() -> deliverEvent(event));
+    }
+
+    private static void deliverEvent(String event) {
+        if (event == null || !hasActivePlugins || !canRun()) return;
+        try {
+            bridge("appEvent", Context.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, event);
+        } catch (Throwable t) {
+            FileLog.e(t);
         }
+    }
+
+    public static synchronized void reloadAsync(final Runnable done) {
         loading = true;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
+        pendingReloads++;
+        worker.execute(() -> {
+            try {
                 reloadNow();
-                loading = false;
-                if (done != null) {
-                    AndroidUtilities.runOnUIThread(done);
+                deliverEvent(currentEvent);
+            } finally {
+                synchronized (TelegyouPlugins.class) {
+                    loading = --pendingReloads > 0;
                 }
+                if (done != null) AndroidUtilities.runOnUIThread(done);
             }
-        }, "telegyou-plugins").start();
+        });
     }
 
     private static void reloadNow() {
         ArrayList<Info> out = new ArrayList<>();
+        boolean active = false;
+        boolean failed = false;
+        hasActivePlugins = false;
+        final boolean run = canRun();
         try {
-            prefs().edit().putBoolean("loading_crash_guard", true).commit();
+            if (run && !prefs().edit().putBoolean("loading_crash_guard", true).commit()) {
+                throw new IllegalStateException("Cannot persist plugin recovery marker");
+            }
             Context c = ApplicationLoader.applicationContext;
             engine = (String) bridge("engineInfo", Context.class).invoke(null, c);
-            String disabled = masterOn() ? prefs().getString("disabled", "[]") : "[\"*\"]";
+            String disabled = run ? prefs().getString("disabled", "[]") : "[\"*\"]";
             String json = (String) bridge("loadAll", Context.class, String.class, String.class)
                     .invoke(null, c, folder().getAbsolutePath(), disabled);
             JSONArray a = new JSONArray(json);
@@ -143,24 +209,42 @@ public class TelegyouPlugins {
                 p.author = o.optString("author");
                 p.version = o.optString("version");
                 p.description = o.optString("description");
+                p.icon = o.optString("icon");
                 p.error = o.optString("error");
                 p.enabled = o.optBoolean("enabled");
                 out.add(p);
+                active |= p.enabled;
+                failed |= !p.error.isEmpty() && !isDisabled(p.id);
             }
-            lastError = "";
+            SharedPreferences.Editor saved = prefs().edit().putString("inventory", json)
+                    .putBoolean("loading_crash_guard", false);
+            if (run && failed && !active) {
+                saved.putBoolean("safe_mode", true);
+                lastError = "Плагины остановлены после ошибки загрузки";
+            } else if (!safeMode()) {
+                lastError = "";
+            }
+            saved.commit();
         } catch (Throwable t) {
             Throwable r = t.getCause() != null ? t.getCause() : t;
             lastError = r.getClass().getSimpleName() + ": " + r.getMessage();
             FileLog.e(t);
-        } finally {
             try {
-                prefs().edit().putBoolean("loading_crash_guard", false).apply();
+                prefs().edit().putBoolean("safe_mode", true).putBoolean("loading_crash_guard", false).commit();
             } catch (Throwable ignored) {
             }
+            synchronized (TelegyouPlugins.class) {
+                for (Info p : list) p.enabled = false;
+                hasActivePlugins = false;
+                com.exteragram.messenger.plugins.PluginsController.getInstance().refresh();
+            }
+            return;
         }
         synchronized (TelegyouPlugins.class) {
             list.clear();
             list.addAll(out);
+            hasActivePlugins = active;
+            com.exteragram.messenger.plugins.PluginsController.getInstance().refresh();
         }
     }
 
@@ -292,36 +376,35 @@ public class TelegyouPlugins {
         long total = 0;
         try {
             String root = dst.getCanonicalPath() + File.separator;
-            java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.FileInputStream(zip));
-            java.util.zip.ZipEntry e;
-            byte[] buf = new byte[8192];
-            int count = 0;
-            while ((e = z.getNextEntry()) != null) {
-                if (++count > 2000) {
-                    throw new java.io.IOException("too many files");
-                }
-                File out = new File(dst, e.getName());
-                if (!out.getCanonicalPath().startsWith(root)) {
-                    throw new java.io.IOException("bad path " + e.getName());
-                }
-                if (e.isDirectory()) {
-                    out.mkdirs();
-                    continue;
-                }
-                out.getParentFile().mkdirs();
-                OutputStream o = new FileOutputStream(out);
-                int n;
-                while ((n = z.read(buf)) > 0) {
-                    total += n;
-                    if (total > 64L * 1024 * 1024) {
-                        o.close();
-                        throw new java.io.IOException("archive too big");
+            try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.FileInputStream(zip))) {
+                java.util.zip.ZipEntry e;
+                byte[] buf = new byte[8192];
+                int count = 0;
+                while ((e = z.getNextEntry()) != null) {
+                    if (++count > 2000) {
+                        throw new java.io.IOException("too many files");
                     }
-                    o.write(buf, 0, n);
+                    File out = new File(dst, e.getName());
+                    if (!out.getCanonicalPath().startsWith(root)) {
+                        throw new java.io.IOException("bad path " + e.getName());
+                    }
+                    if (e.isDirectory()) {
+                        out.mkdirs();
+                        continue;
+                    }
+                    out.getParentFile().mkdirs();
+                    try (OutputStream o = new FileOutputStream(out)) {
+                        int n;
+                        while ((n = z.read(buf)) > 0) {
+                            total += n;
+                            if (total > 64L * 1024 * 1024) {
+                                throw new java.io.IOException("archive too big");
+                            }
+                            o.write(buf, 0, n);
+                        }
+                    }
                 }
-                o.close();
             }
-            z.close();
             return true;
         } catch (Throwable t) {
             FileLog.e(t);
@@ -341,7 +424,7 @@ public class TelegyouPlugins {
     }
 
     /** displayName — настоящее имя файла (в кэше Telegram файл может называться иначе). */
-    public static String install(Context c, Uri uri, File file, String source, String displayName) {
+    public static synchronized String install(Context c, Uri uri, File file, String source, String displayName) {
         String name = displayName != null && displayName.length() > 0 ? displayName : (file != null ? file.getName() : null);
         if (uri != null) try {
             Cursor cur = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
@@ -369,10 +452,17 @@ public class TelegyouPlugins {
             return null;
         }
         final boolean archive = isArchive(name);
-        File target = archive ? new File(ApplicationLoader.applicationContext.getCacheDir(), "plugin_upload.zip") : new File(folder(), name);
+        File target;
+        try {
+            target = File.createTempFile("incoming-", ".tmp", folder());
+        } catch (java.io.IOException e) {
+            FileLog.e(e);
+            return null;
+        }
         try (InputStream in = file != null ? new java.io.FileInputStream(file) : c.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(target)) {
             if (in == null) {
+                target.delete();
                 return null;
             }
             byte[] buf = new byte[8192];
@@ -388,15 +478,33 @@ public class TelegyouPlugins {
             out.close();
             if (archive) {
                 String dir = name.replaceAll("(\\.zip)$", "").replaceAll("\\.(elyx|eaf)$", "");
-                File dst = new File(new File(folder(), "ElyxPlugins"), dir);
-                deleteTree(dst);
-                dst.mkdirs();
+                if (dir.isEmpty() || dir.equals(".") || dir.equals("..")) {
+                    throw new java.io.IOException("Invalid bundle name");
+                }
+                File dst = new File(folder(), "unpack-" + java.util.UUID.randomUUID());
+                if (!dst.mkdir()) throw new java.io.IOException("Cannot stage bundle");
                 boolean ok = unzip(target, dst);
                 target.delete();
                 if (!ok) {
                     return null;
                 }
                 if (hasEntry(dst, 2)) {
+                    File bundles = new File(folder(), "ElyxPlugins");
+                    bundles.mkdirs();
+                    File installed = new File(bundles, dir);
+                    File backup = new File(folder(), "backup-" + java.util.UUID.randomUUID());
+                    if (installed.exists() && !installed.renameTo(backup)) {
+                        deleteTree(dst);
+                        return null;
+                    }
+                    if (!dst.renameTo(installed)) {
+                        if (backup.exists() && !backup.renameTo(installed)) {
+                            FileLog.e("Failed to restore plugin " + dir);
+                        }
+                        deleteTree(dst);
+                        return null;
+                    }
+                    deleteTree(backup);
                     remember("ElyxPlugins/" + dir, source);
                     return "ElyxPlugins/" + dir;
                 }
@@ -407,7 +515,6 @@ public class TelegyouPlugins {
                 for (File pf : found) {
                     String pn = pf.getName().replaceAll("[^A-Za-z0-9._-]", "_");
                     File to = new File(folder(), pn);
-                    to.delete();
                     if (pf.renameTo(to)) {
                         stripBom(to);
                         remember(pn, source);
@@ -420,6 +527,7 @@ public class TelegyouPlugins {
                 return first;
             }
             stripBom(target);
+            if (!target.renameTo(new File(folder(), name))) throw new java.io.IOException("Cannot install plugin");
             remember(name, source);
             return name;
         } catch (Throwable t) {
@@ -531,10 +639,13 @@ public class TelegyouPlugins {
                     }
                     out.close();
                     in.close();
-                    result = install(c, null, tmp, TelegyouLang.t("По ссылке"));
-                    if (result == null) {
-                        err = TelegyouLang.t("Не удалось установить");
-                    }
+                    // Keep the download inert until the user confirms installation.
+                    File stagedDir = folder();
+                    File staged = new File(stagedDir, ".temp_" + tmp.getName());
+                    if (staged.exists()) staged.delete();
+                    if (!tmp.renameTo(staged)) throw new java.io.IOException("Cannot stage plugin download");
+                    result = staged.getName();
+                    tmp = null;
                 } catch (Throwable t) {
                     err = t.getMessage();
                     FileLog.e(t);
@@ -548,15 +659,28 @@ public class TelegyouPlugins {
                 AndroidUtilities.runOnUIThread(new Runnable() {
                     @Override
                     public void run() {
-                        try {
-                            android.widget.Toast.makeText(c, fr != null ? TelegyouLang.t("Установлен: ") + fr : TelegyouLang.t("Ошибка: ") + fe, android.widget.Toast.LENGTH_LONG).show();
-                        } catch (Throwable ignored) {
+                        if (fr == null) {
+                            try { android.widget.Toast.makeText(c, TelegyouLang.t("Ошибка: ") + fe, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+                            if (done != null) done.run();
+                            return;
                         }
-                        if (fr != null && masterOn()) {
-                            reloadAsync(done);
-                        } else if (done != null) {
-                            done.run();
-                        }
+                        final File staged = new File(folder(), fr);
+                        org.telegram.ui.ActionBar.AlertDialog.Builder confirm = new org.telegram.ui.ActionBar.AlertDialog.Builder(c);
+                        confirm.setTitle(TelegyouLang.t("Подтвердите установку"));
+                        confirm.setMessage(staged.getName().replaceFirst("^\\.temp_", "") + "\n\n"
+                                + TelegyouLang.t("Плагин получит доступ к данным приложения. Установить и запустить его?"));
+                        confirm.setNegativeButton(LocaleController.getString(R.string.Cancel), (d, which) -> {
+                            staged.delete();
+                            if (done != null) done.run();
+                        });
+                        confirm.setPositiveButton(TelegyouLang.t("Установить"), (d, which) -> {
+                            String displayName = staged.getName().replaceFirst("^\\.temp_", "");
+                            String installed = install(c, null, staged, TelegyouLang.t("По ссылке"), displayName);
+                            staged.delete();
+                            if (installed != null && masterOn()) reloadAsync(done);
+                            else if (done != null) done.run();
+                        });
+                        confirm.show();
                     }
                 });
             }
@@ -666,27 +790,38 @@ public class TelegyouPlugins {
     }
 
     /** Настройки плагина (create_settings) в виде JSON. */
-    public static String settingsJson(String id) {
+    public static String settingsJson(String id, String path) {
         try {
-            return (String) bridge("settings", Context.class, String.class).invoke(null, ApplicationLoader.applicationContext, id);
+            return (String) bridge("settings", Context.class, String.class, String.class).invoke(null, ApplicationLoader.applicationContext, id, path);
         } catch (Throwable t) {
             return "[]";
         }
     }
 
-    public static void setSetting(String id, String key, String jsonValue) {
+    public static void setSetting(String id, String path, String key, String jsonValue) {
         try {
-            bridge("setSetting", Context.class, String.class, String.class, String.class).invoke(null, ApplicationLoader.applicationContext, id, key, jsonValue);
+            bridge("setSetting", Context.class, String.class, String.class, String.class, String.class).invoke(null, ApplicationLoader.applicationContext, id, path, key, jsonValue);
         } catch (Throwable t) {
             FileLog.e(t);
         }
     }
 
-    public static void clickSetting(String id, int index) {
+    public static void clickSetting(String id, String path, int index) {
         try {
-            bridge("click", Context.class, String.class, int.class).invoke(null, ApplicationLoader.applicationContext, id, index);
+            bridge("click", Context.class, String.class, String.class, int.class).invoke(null, ApplicationLoader.applicationContext, id, path, index);
         } catch (Throwable t) {
             FileLog.e(t);
+        }
+    }
+
+    public static boolean openCatalogItem(String engine, String id) {
+        if (engine == null || !canRun()) return false;
+        try {
+            return Boolean.TRUE.equals(bridge("openCatalogItem", Context.class, String.class, String.class)
+                    .invoke(null, ApplicationLoader.applicationContext, engine, id));
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return false;
         }
     }
 
@@ -709,7 +844,7 @@ public class TelegyouPlugins {
 
     /** Перехват отправки сообщения для плагинов. Возвращает true, если отправка отменена плагином. */
     public static boolean onSendMessage(int account, SendMessagesHelper.SendMessageParams params) {
-        if (!masterOn() || params == null) {
+        if (!hasActivePlugins || !canRun() || params == null) {
             return false;
         }
         try {
@@ -739,7 +874,7 @@ public class TelegyouPlugins {
     }
 
     public static boolean dispatchHook(String kind, String name, int account, String payloadJson) {
-        if (!masterOn()) {
+        if (!canRun()) {
             return false;
         }
         try {
@@ -757,7 +892,7 @@ public class TelegyouPlugins {
 
     public static ArrayList<MenuItem> getMenuItems(String menuType) {
         ArrayList<MenuItem> out = new ArrayList<>();
-        if (!masterOn()) {
+        if (!canRun()) {
             return out;
         }
         try {
@@ -808,7 +943,7 @@ public class TelegyouPlugins {
             final org.telegram.ui.ActionBar.Theme.ResourcesProvider resourceProvider,
             final MessageObject selectedObject,
             final Runnable closeMenu) {
-        if (!masterOn() || c == null || popupLayout == null || selectedObject == null) {
+        if (!hasActivePlugins || !canRun() || c == null || popupLayout == null || selectedObject == null) {
             return;
         }
         try {
@@ -849,3 +984,4 @@ public class TelegyouPlugins {
         }
     }
 }
+
