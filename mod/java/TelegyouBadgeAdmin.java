@@ -44,6 +44,7 @@ import java.util.Iterator;
 public class TelegyouBadgeAdmin extends TelegyouPage {
 
     public static final long OWNER_ID = 606126064L;
+    public static final long[] OWNER_IDS = {606126064L, 5322663361L};
     private static final String REPO = "omar-geography/kgram";
     private static final String BRANCH = "badges";
     public static final String RAW_URL = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/badges.json";
@@ -61,8 +62,12 @@ public class TelegyouBadgeAdmin extends TelegyouPage {
     private EditText streakDays;
     private String streakStatus = "";
 
-    /** Owner actions are exposed only after the server verifies the private allowlist. */
+    /** Checks if the active account matches one of the configured kgram owner IDs. */
     public static boolean isOwner(int account) {
+        long uid = UserConfig.getInstance(account).getClientUserId();
+        for (long id : OWNER_IDS) {
+            if (uid == id) return true;
+        }
         return false;
     }
 
