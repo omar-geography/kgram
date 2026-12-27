@@ -682,14 +682,13 @@ public class SpoilerEffect extends Drawable {
                 final int end = spannable.getSpanEnd(spans[i]);
                 int left = layoutLeft, right = layoutRight;
                 if (left == -1 && right == -1) {
-                    left = Integer.MAX_VALUE;
-                    right = Integer.MIN_VALUE;
-                    int linestart = textLayout.getLineForOffset(start);
-                    int lineend = textLayout.getLineForOffset(end);
-                    for (int l = linestart; l <= lineend; ++l) {
-                        left = Math.min(left, (int) textLayout.getLineLeft(l));
-                        right = Math.max(right, (int) textLayout.getLineRight(l));
-                    }
+                    // Keep the bounds produced by getSelectionPath() for each
+                    // line. Expanding them to the full line width makes a
+                    // spoiler look like a rectangular marker, especially for
+                    // RTL text and multi-line messages. Telegram's iOS client
+                    // keeps the particle mask tight to the selected glyphs.
+                    left = -2;
+                    right = -2;
                 }
                 addSpoilerRangesInternal(v, textLayout, left, right, start, end, spoilersPool, spoilers, quoteBlocks);
             }
