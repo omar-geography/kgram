@@ -385,6 +385,9 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
+            // This local table is intentionally idempotent and independent of Telegram's schema version.
+            database.executeFast("CREATE TABLE IF NOT EXISTS local_message_archive(dialog_id INTEGER, mid INTEGER, deleted_at INTEGER, state INTEGER, data BLOB, PRIMARY KEY(dialog_id, mid));").stepThis().dispose();
+            database.executeFast("CREATE INDEX IF NOT EXISTS local_message_archive_date_idx ON local_message_archive(deleted_at);").stepThis().dispose();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -774,6 +777,11 @@ public class MessagesStorage extends BaseController {
 
         database.executeFast("CREATE TABLE ephemeral_messages (id INTEGER, dialog_id INTEGER, topic_id INTEGER, date INTEGER, data BLOB, PRIMARY KEY(dialog_id, id));").stepThis().dispose();
         database.executeFast("CREATE INDEX IF NOT EXISTS ephemeral_messages_date_idx ON ephemeral_messages(date);").stepThis().dispose();
+
+        // Local-only backup for incoming messages removed by a remote delete/history event.
+        // It is deliberately separate from Telegram's synchronized message tables.
+        database.executeFast("CREATE TABLE local_message_archive(dialog_id INTEGER, mid INTEGER, deleted_at INTEGER, state INTEGER, data BLOB, PRIMARY KEY(dialog_id, mid));").stepThis().dispose();
+        database.executeFast("CREATE INDEX IF NOT EXISTS local_message_archive_date_idx ON local_message_archive(deleted_at);").stepThis().dispose();
 
         database.executeFast("CREATE TABLE widget_state(uid INTEGER, mid INTEGER, local TEXT, PRIMARY KEY(uid, mid));").stepThis().dispose();
         database.executeFast("CREATE TABLE widget_heights(uid INTEGER, mid INTEGER, width INTEGER, height INTEGER, date INTEGER, anchor INTEGER default 0, PRIMARY KEY(uid, mid, width));").stepThis().dispose();
@@ -14846,6 +14854,36 @@ public class MessagesStorage extends BaseController {
         AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.quickRepliesUpdated));
     }
 
+    /** Stores an incoming message before a remote delete event removes its synced row. */
+    private void archiveIncomingMessage(TLRPC.Message message, long dialogId, long selfId) {
+        if (message == null || !LocalDataPolicy.preserveIncomingCopy(dialogId, message.out, selfId, false)) {
+            return;
+        }
+        NativeByteBuffer data = null;
+        SQLitePreparedStatement state = null;
+        try {
+            MessageObject.normalizeFlags(message);
+            data = new NativeByteBuffer(message.getObjectSize());
+            message.serializeToStream(data);
+            state = database.executeFast("REPLACE INTO local_message_archive VALUES(?, ?, ?, ?, ?)");
+            state.bindLong(1, dialogId);
+            state.bindInteger(2, message.id);
+            state.bindLong(3, System.currentTimeMillis());
+            state.bindInteger(4, LocalDataPolicy.TOMBSTONE_REMOTE_DELETED);
+            state.bindByteBuffer(5, data);
+            state.step();
+        } catch (Exception e) {
+            FileLog.e(e);
+        } finally {
+            if (state != null) {
+                state.dispose();
+            }
+            if (data != null) {
+                data.reuse();
+            }
+        }
+    }
+
     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
@@ -14973,8 +15011,9 @@ public class MessagesStorage extends BaseController {
                             if (deletedMessages != null) {
                                 deletedMessages.add(message);
                             }
+                            archiveIncomingMessage(message, did, currentUser);
                             data.reuse();
-                            if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
+                            if ((DialogObject.isEncryptedDialog(did) || deleteFiles) && !LocalDataPolicy.preserveIncomingCopy(did, message.out, currentUser, false)) {
                                 addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
                             }
 
