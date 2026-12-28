@@ -14884,6 +14884,39 @@ public class MessagesStorage extends BaseController {
         }
     }
 
+    /** Stores an ephemeral media message as a local burned tombstone without deleting its data. */
+    public void markMessageAsBurned(TLRPC.Message message) {
+        if (message == null) {
+            return;
+        }
+        final long dialogId = MessageObject.getDialogId(message);
+        storageQueue.postRunnable(() -> {
+            NativeByteBuffer data = null;
+            SQLitePreparedStatement state = null;
+            try {
+                MessageObject.normalizeFlags(message);
+                data = new NativeByteBuffer(message.getObjectSize());
+                message.serializeToStream(data);
+                state = database.executeFast("REPLACE INTO local_message_archive VALUES(?, ?, ?, ?, ?)");
+                state.bindLong(1, dialogId);
+                state.bindInteger(2, message.id);
+                state.bindLong(3, System.currentTimeMillis());
+                state.bindInteger(4, LocalDataPolicy.TOMBSTONE_BURNED);
+                state.bindByteBuffer(5, data);
+                state.step();
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (state != null) {
+                    state.dispose();
+                }
+                if (data != null) {
+                    data.reuse();
+                }
+            }
+        });
+    }
+
     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;

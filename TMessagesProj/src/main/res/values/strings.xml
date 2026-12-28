@@ -1314,6 +1314,7 @@
     <string name="SlideToCancel2">Slide to cancel</string>
     <string name="CancelRound">Cancel</string>
     <string name="SaveToDownloads">Save to downloads</string>
+    <string name="BurnMedia">Burn media</string>
     <string name="SaveToGIFs">Save to GIFs</string>
     <string name="SaveToMusic">Save to music</string>
     <string name="ShareFile">Share</string>
