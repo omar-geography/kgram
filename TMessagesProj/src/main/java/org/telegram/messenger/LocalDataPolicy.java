@@ -13,7 +13,7 @@ public final class LocalDataPolicy {
 
     /** Remote delete events never authorize removing an incoming local copy. */
     public static boolean preserveIncomingCopy(long dialogId, boolean outgoing, long selfId, boolean localUserAction) {
-        return !localUserAction && dialogId != 0 && !outgoing && dialogId != selfId;
+        return GhostMode.keepDeleted() && !localUserAction && dialogId != 0 && !outgoing && dialogId != selfId;
     }
 
     /** A local copy remains addressable after the remote message becomes a tombstone. */

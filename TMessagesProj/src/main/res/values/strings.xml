@@ -10882,6 +10882,16 @@
     <string name="SettingsDevicesInfo">Manage connected devices</string>
     <string name="SettingsPowerSaving">Power Saving</string>
     <string name="SettingsPowerSavingInfo">Reduce power usage on low charge</string>
+    <string name="AyuGramSettings">AyuGram</string>
+    <string name="AyuGramSettingsInfo">Privacy, ghost mode and local message history</string>
+    <string name="AyuGramPrivacyHeader">Ghost mode</string>
+    <string name="AyuGramNoRead">Hide read receipts and story views</string>
+    <string name="AyuGramNoTyping">Hide typing status</string>
+    <string name="AyuGramNoOnline">Hide online status</string>
+    <string name="AyuGramPrivacyInfo">These options are applied locally and may change what other users see.</string>
+    <string name="AyuGramLocalHeader">Local history</string>
+    <string name="AyuGramKeepDeleted">Keep incoming deleted messages</string>
+    <string name="AyuGramLocalInfo">Incoming messages are kept locally when the other side deletes them.</string>
     <string name="SettingsLanguage">Language</string>
     <string name="AddAccountInfo1_one">You can add %d additional account.</string>
     <string name="AddAccountInfo1_other">You can add %d additional accounts.</string>
