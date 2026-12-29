@@ -388,6 +388,9 @@ public class MessagesStorage extends BaseController {
             // This local table is intentionally idempotent and independent of Telegram's schema version.
             database.executeFast("CREATE TABLE IF NOT EXISTS local_message_archive(dialog_id INTEGER, mid INTEGER, deleted_at INTEGER, state INTEGER, data BLOB, PRIMARY KEY(dialog_id, mid));").stepThis().dispose();
             database.executeFast("CREATE INDEX IF NOT EXISTS local_message_archive_date_idx ON local_message_archive(deleted_at);").stepThis().dispose();
+            // Revisions are separate from the delete archive so editing never overwrites a preserved copy.
+            database.executeFast("CREATE TABLE IF NOT EXISTS local_message_revisions(revision_id INTEGER PRIMARY KEY AUTOINCREMENT, dialog_id INTEGER, mid INTEGER, edited_at INTEGER, data BLOB);").stepThis().dispose();
+            database.executeFast("CREATE INDEX IF NOT EXISTS local_message_revisions_message_idx ON local_message_revisions(dialog_id, mid, edited_at);").stepThis().dispose();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -14882,6 +14885,55 @@ public class MessagesStorage extends BaseController {
                 data.reuse();
             }
         }
+    }
+
+    /** Saves the currently stored version before an edit replaces it. */
+    public void archiveMessageRevision(long dialogId, int messageId) {
+        if (messageId == 0) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLiteCursor cursor = null;
+            SQLitePreparedStatement state = null;
+            NativeByteBuffer data = null;
+            try {
+                cursor = database.queryFinalized("SELECT data FROM messages_v2 WHERE uid = " + dialogId + " AND mid = " + messageId + " LIMIT 1");
+                if (!cursor.next()) {
+                    return;
+                }
+                NativeByteBuffer oldData = cursor.byteBufferValue(0);
+                if (oldData == null) {
+                    return;
+                }
+                TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(oldData, oldData.readInt32(false), false);
+                oldData.reuse();
+                if (oldMessage == null) {
+                    return;
+                }
+                MessageObject.normalizeFlags(oldMessage);
+                data = new NativeByteBuffer(oldMessage.getObjectSize());
+                oldMessage.serializeToStream(data);
+                state = database.executeFast("INSERT INTO local_message_revisions(dialog_id, mid, edited_at, data) VALUES(?, ?, ?, ?)");
+                state.bindLong(1, dialogId);
+                state.bindInteger(2, messageId);
+                state.bindLong(3, System.currentTimeMillis());
+                state.bindByteBuffer(4, data);
+                state.step();
+                database.executeFast("DELETE FROM local_message_revisions WHERE dialog_id = " + dialogId + " AND mid = " + messageId + " AND revision_id NOT IN (SELECT revision_id FROM local_message_revisions WHERE dialog_id = " + dialogId + " AND mid = " + messageId + " ORDER BY edited_at DESC LIMIT 20)").stepThis().dispose();
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+                if (state != null) {
+                    state.dispose();
+                }
+                if (data != null) {
+                    data.reuse();
+                }
+            }
+        });
     }
 
     /** Stores an ephemeral media message as a local burned tombstone without deleting its data. */
