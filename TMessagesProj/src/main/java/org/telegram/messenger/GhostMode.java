@@ -20,9 +20,9 @@ public class GhostMode {
 
     public static boolean get(String key) {
         try {
-            return prefs().getBoolean(key, true);
+            return prefs().getBoolean(key, "keep_deleted".equals(key));
         } catch (Throwable t) {
-            return true;
+            return "keep_deleted".equals(key);
         }
     }
 

@@ -1243,4 +1243,15 @@
     <string name="RemindTodayAt">\'ذكّرني اليوم عند\' HH:mm</string>
     <string name="RemindDayAt">\'ذكّرني بتاريخ\' d MMM \'عند\' HH:mm</string>
     <string name="RemindDayYearAt">\'ذكّرني بتاريخ\' d MMM yyyy \'عند\' HH:mm</string>
+    <string name="BurnMedia">حرق الوسائط</string>
+    <string name="AyuGramSettings">AyuGram</string>
+    <string name="AyuGramSettingsInfo">الخصوصية ووضع التخفي والسجل المحلي للرسائل</string>
+    <string name="AyuGramPrivacyHeader">وضع التخفي</string>
+    <string name="AyuGramNoRead">إخفاء إيصالات القراءة ومشاهدات القصص</string>
+    <string name="AyuGramNoTyping">إخفاء حالة الكتابة</string>
+    <string name="AyuGramNoOnline">إخفاء حالة الاتصال</string>
+    <string name="AyuGramPrivacyInfo">تُطبّق هذه الخيارات محلياً وقد تغيّر ما يراه المستخدمون الآخرون.</string>
+    <string name="AyuGramLocalHeader">السجل المحلي</string>
+    <string name="AyuGramKeepDeleted">الاحتفاظ بالرسائل الواردة المحذوفة</string>
+    <string name="AyuGramLocalInfo">تُحفظ الرسائل الواردة محلياً عند حذفها من الطرف الآخر.</string>
 </resources>

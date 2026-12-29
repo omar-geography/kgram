@@ -17546,6 +17546,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 TLRPC.Message message;
                 if (baseUpdate instanceof TL_update.TL_updateEditChannelMessage) {
                     message = ((TL_update.TL_updateEditChannelMessage) baseUpdate).message;
+                    getMessagesStorage().archiveMessageRevision(MessageObject.getDialogId(message), message.id);
                     TLRPC.Chat chat = chatsDict.get(message.peer_id.channel_id);
                     if (chat == null) {
                         chat = getChat(message.peer_id.channel_id);
@@ -17556,6 +17557,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 } else {
                     message = ((TL_update.TL_updateEditMessage) baseUpdate).message;
+                    getMessagesStorage().archiveMessageRevision(MessageObject.getDialogId(message), message.id);
                     if (message.dialog_id == clientUserId) {
                         message.unread = false;
                         message.media_unread = false;
