@@ -37,6 +37,9 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
@@ -74,6 +77,7 @@ public final class KgramBadgeManager {
 
     private static volatile Map<Long, String> users = new HashMap<>();
     private static volatile Map<String, String> channels = new HashMap<>();
+    private static volatile Map<String, String> bots = new HashMap<>();
     private static volatile Map<String, String> icons = defaultIcons();
     private static volatile Map<String, String> labels = defaultLabels();
     private static volatile Map<String, String> images = new HashMap<>();
@@ -261,6 +265,19 @@ public final class KgramBadgeManager {
                 }
             }
 
+            Map<String, String> newBots = new HashMap<>();
+            JSONObject botObj = root.optJSONObject("bots");
+            if (botObj != null) {
+                Iterator<String> keys = botObj.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    String badge = pickByPriority(botObj.opt(key), newPriorities);
+                    if (badge != null) {
+                        newBots.put(key.trim().toLowerCase(Locale.ROOT), badge);
+                    }
+                }
+            }
+
             icons = newIcons;
             labels = newLabels;
             images = newImages;
@@ -272,6 +289,7 @@ public final class KgramBadgeManager {
             animFps = newFps;
             users = newUsers;
             channels = newChannels;
+            bots = newBots;
         } catch (Throwable t) {
             FileLog.e(t);
         }
@@ -412,10 +430,24 @@ public final class KgramBadgeManager {
                     return chatBadges.get(-userId);
                 }
             }
-            return users.get(userId);
+            String badge = users.get(userId);
+            if (badge != null || bots.isEmpty()) {
+                return badge;
+            }
+            // Names and badge taps use the active account's cached Telegram user.
+            TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
+            return botBadgeOf(user);
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static String botBadgeOf(TLRPC.User user) {
+        if (user == null || !user.bot || bots.isEmpty()) {
+            return null;
+        }
+        String username = UserObject.getPublicUsername(user);
+        return username == null ? null : bots.get(username.toLowerCase(Locale.ROOT));
     }
 
     public static String iconOf(String badge) {
@@ -570,7 +602,28 @@ public final class KgramBadgeManager {
             return name;
         }
         try {
-            String badge = badgeOf(userId);
+            return decorateWithBadge(badgeOf(userId), name);
+        } catch (Throwable t) {
+            return name;
+        }
+    }
+
+    /** Use the available user object so bot usernames work before the user is cached. */
+    public static String decorate(TLRPC.User user, String name) {
+        if (user == null || name == null) {
+            return name;
+        }
+        try {
+            ensureLoaded();
+            String badge = users.get(user.id);
+            return decorateWithBadge(badge != null ? badge : botBadgeOf(user), name);
+        } catch (Throwable t) {
+            return name;
+        }
+    }
+
+    private static String decorateWithBadge(String badge, String name) {
+        try {
             if (badge == null) {
                 return name;
             }

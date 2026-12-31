@@ -94,7 +94,7 @@ public class UserObject {
         }
         String name = AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(ContactsController.formatName(user.first_name, user.last_name)));
         String formatted = name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format("+" + user.phone);
-        return org.telegram.messenger.kgram.KgramBadgeManager.decorate(user.id, formatted);
+        return org.telegram.messenger.kgram.KgramBadgeManager.decorate(user, formatted);
     }
 
     public static String getPublicUsername(TLRPC.User user, boolean editable) {
