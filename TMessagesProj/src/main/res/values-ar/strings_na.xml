@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="N_Config">إعدادات N-Config</string>
+    <string name="N_Config">Kira Settings</string>
     <string name="CombineMessage">دمج الرسائل</string>
     <string name="TextStyle">نمط النص</string>
     <string name="NoiseSuppressAndVoiceEnhance">تحسينات الصوت</string>
@@ -9,7 +9,7 @@
     <string name="SendReactions">إرسال التفاعلات</string>
     <string name="ShowReactions">إظهار التفاعلات</string>
     <string name="CustomTitle">عنوان مخصص</string>
-    <string name="CustomTitleHint">اتركه فارغاً لاستخدام Nagram X</string>
+    <string name="CustomTitleHint">اتركه فارغاً لاستخدام KiraGram</string>
     <string name="CreateMono">إنشاء نص أحادي المسافة</string>
     <string name="CreateMonoLanguage">لغة الكود</string>
     <string name="CopyPhoto">نسخ الصورة</string>
@@ -51,7 +51,7 @@
     <string name="CheckAllForum">إضافة منتدى</string>
     <string name="DecorationNone">بدون</string>
     <string name="ChatDecoration">زخرفة المحادثة</string>
-    <string name="NeedChangeNekoSettings">تحتاج إلى تغيير إعدادات N-Settings</string>
+    <string name="NeedChangeNekoSettings">تحتاج إلى تغيير الإعدادات من Kira Settings</string>
     <string name="DoNotUnarchiveBySwipe">تعطيل السحب لإلغاء الأرشفة</string>
     <string name="DefaultDeleteMenu">قائمة الحذف الافتراضية</string>
     <string name="DisableStories">تعطيل القصص</string>

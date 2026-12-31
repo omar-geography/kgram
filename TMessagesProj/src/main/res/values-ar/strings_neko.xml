@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">إعدادات N-Settings</string>
+    <string name="NekoSettings">Kira Settings</string>
     <string name="IPv6">تفضيل IPv6</string>
     <string name="MessageMenu">قائمة الرسالة</string>
     <string name="HidePhone">إخفاء رقم الهاتف</string>
@@ -72,7 +72,7 @@
     <string name="CallTo">هل تريد الاتصال بـ **%1$s**؟</string>
     <string name="DisableNumberRounding">تعطيل تقريب الأرقام</string>
     <string name="Categories">الفئات</string>
-    <string name="OfficialChannel">قناة Nagram</string>
+    <string name="OfficialChannel">قناة KiraGram الرسمية</string>
     <string name="About">حول التطبيق</string>
     <string name="IgnoreBlockedAbout">لن ترى بعد الآن رسائل المستخدمين المحظورين في المجموعات.</string>
     <string name="SourceCode">الكود المصدري</string>
@@ -111,10 +111,10 @@
     <string name="DatacenterStatus">حالة مراكز البيانات</string>
     <string name="enhancedFileLoader">تعزيز سرعة التنزيل</string>
     <string name="MapProviderOpenFreeMap">استخدام OpenFreeMap بدلاً من خرائط Google</string>
-    <string name="UnknownNekoSettingsOption">لا يوجد خيار بهذا الاسم في N-Settings.</string>
+    <string name="UnknownNekoSettingsOption">لا يوجد خيار بهذا الاسم في Kira Settings.</string>
     <string name="PasscodeNeeded">يجب تفعيل قفل رمز المرور أولاً</string>
     <string name="PasscodeNeko">رمز المرور</string>
-    <string name="PasscodeShowInSettings">إظهار في N-Settings</string>
+    <string name="PasscodeShowInSettings">إظهار في Kira Settings</string>
     <string name="PasscodeShowInSettingsAbout">بعد الإخفاء، يمكنك فتح هذه الصفحة **فقط** عبر الرابط:</string>
     <string name="PasscodeSet">تعيين رمز مرور</string>
     <string name="PasscodeEdit">تغيير رمز المرور</string>
@@ -153,7 +153,7 @@
     <string name="ClearRecentChats">مسح المحادثات الأخيرة</string>
     <string name="ClearRecentChatAlert">هل تريد مسح المحادثات الأخيرة؟</string>
     <string name="CloudConfig">المزامنة السحابية</string>
-    <string name="CloudConfigDesc">احفظ إعدادات N-Settings في سحابة تيليجرام.</string>
+    <string name="CloudConfigDesc">احفظ إعدادات KiraGram في سحابة تيليجرام.</string>
     <string name="CloudConfigSyncDate">آخر مزامنة: %s، السحابة: %s</string>
     <string name="CloudConfigSyncDateNever">أبداً</string>
     <string name="CloudConfigSync">مزامنة للسحابة</string>
@@ -162,7 +162,7 @@
     <string name="CloudConfigRestoreShort">استعادة</string>
     <string name="CloudConfigSyncing">جارٍ المزامنة...</string>
     <string name="CloudConfigAutoSync">مزامنة تلقائية</string>
-    <string name="CloudConfigAutoSyncDesc">مزامنة تلقائية للسحابة بعد إجراء تغييرات في N-Settings.</string>
+    <string name="CloudConfigAutoSyncDesc">مزامنة تلقائية للسحابة بعد إجراء تغييرات في Kira Settings.</string>
     <string name="CloudConfigSyncFailed">فشلت مزامنة الإعدادات مع السحابة</string>
     <string name="CloudConfigRestoreFailed">فشلت استعادة الإعدادات من السحابة</string>
     <string name="CopyCallback">نسخ بيانات الاستدعاء (Callback)</string>
@@ -273,7 +273,7 @@
     <string name="Chat">المحادثات</string>
     <string name="Appearance">المظهر</string>
     <string name="Donate">التبرع</string>
-    <string name="DonateDesc">إذا أعجبك Nagram XF، يمكنك دعم تطويره.</string>
+    <string name="DonateDesc">إذا أعجبك KiraGram، يمكنك دعم تطويره.</string>
     <string name="DonateAfdian">Afdian</string>
     <string name="DonateKoFi">Ko-fi</string>
     <string name="DonateInfo">هل أعجبك هذا التطبيق؟ **ادعم التطوير**</string>

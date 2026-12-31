@@ -78,7 +78,7 @@
     <string name="RegexFiltersImportPeers">未解決の対話 **%1$d** 件</string>
     <string name="MessageSavingSaveMedia">添付ファイルを保存</string>
     <string name="MessageSavingSaveMediaHint">チャットと上限を設定</string>
-    <string name="NagramXForkChannel">Nagram XF チャンネル</string>
+    <string name="NagramXForkChannel">KiraGram 公式チャンネル</string>
     <string name="AyuMomentsPreviewMessage">人事を尽くして天命を待つ</string>
     <string name="DeletedMarkText">削除済みマーク</string>
     <string name="DeletedMarkNothing">なし</string>
@@ -434,7 +434,7 @@
     <string name="SwipeActionsOrderInfo">アクションをタップして切り替え、ドラッグして順序を変更できます。</string>
     <string name="SwipeActionsDisabled">無効</string>
     <string name="SwipeActionsReadMessage">既読にする</string>
-    <string name="SwipeActionsPreviewAuthor">NagramXF</string>
+    <string name="SwipeActionsPreviewAuthor">KiraGram</string>
     <string name="SwipeActionsPreviewQuote">メッセージをコピーや翻訳するのに何回もタップするのが面倒…</string>
     <string name="SwipeActionsPreviewMessage">左にスワイプして上下にドラッグするだけで、一発で切り替えられます！</string>
     <string name="SwipeActionsReaction">クイックリアクション</string>

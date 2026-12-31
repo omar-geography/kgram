@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-設定</string>
+    <string name="NekoSettings">Kira Settings</string>
     <string name="IPv6">偏好 IPv6</string>
     <string name="MessageMenu">訊息選單</string>
     <string name="HidePhone">隱藏手機號碼</string>
@@ -72,7 +72,7 @@
     <string name="CallTo">撥打給 **%1$s**？</string>
     <string name="DisableNumberRounding">停用數字四捨五入</string>
     <string name="Categories">分類</string>
-    <string name="OfficialChannel">Nagram 頻道</string>
+    <string name="OfficialChannel">KiraGram 官方頻道</string>
     <string name="About">關於</string>
     <string name="IgnoreBlockedAbout">您將不會再看到被封鎖的使用者在群組中的訊息。</string>
     <string name="SourceCode">原始碼</string>
@@ -111,10 +111,10 @@
     <string name="DatacenterStatus">資料中心狀態</string>
     <string name="enhancedFileLoader">下載加速</string>
     <string name="MapProviderOpenFreeMap">使用 OpenFreeMap 替代 Google 地圖</string>
-    <string name="UnknownNekoSettingsOption">找不到這個 N-設定選項。</string>
+    <string name="UnknownNekoSettingsOption">找不到這個 Kira Settings選項。</string>
     <string name="PasscodeNeeded">您必須先啟用密碼鎖</string>
     <string name="PasscodeNeko">密碼鎖</string>
-    <string name="PasscodeShowInSettings">在 N-設定中顯示</string>
+    <string name="PasscodeShowInSettings">在 Kira Settings中顯示</string>
     <string name="PasscodeShowInSettingsAbout">隱藏後，您**只能**透過此連結開啟此頁面：</string>
     <string name="PasscodeSet">設定解鎖密碼</string>
     <string name="PasscodeEdit">設定解鎖碼</string>
@@ -152,7 +152,7 @@
     <string name="ClearRecentChats">清除最近聊天</string>
     <string name="ClearRecentChatAlert">您確定要清除您的最近聊天嗎？</string>
     <string name="CloudConfig">雲端同步</string>
-    <string name="CloudConfigDesc">儲存 N-設定至 Telegram 雲端。</string>
+    <string name="CloudConfigDesc">儲存 Kira Settings至 Telegram 雲端。</string>
     <string name="CloudConfigSyncDate">最後同步：%s，雲端：%s</string>
     <string name="CloudConfigSyncDateNever">從未</string>
     <string name="CloudConfigSync">同步到雲端</string>
@@ -161,7 +161,7 @@
     <string name="CloudConfigRestoreShort">恢復</string>
     <string name="CloudConfigSyncing">正在同步…</string>
     <string name="CloudConfigAutoSync">自動同步</string>
-    <string name="CloudConfigAutoSyncDesc">修改N-設定後自動同步到雲端。</string>
+    <string name="CloudConfigAutoSyncDesc">修改Kira Settings後自動同步到雲端。</string>
     <string name="CloudConfigSyncFailed">無法將設定同步到雲端</string>
     <string name="CloudConfigRestoreFailed">無法從雲端恢復設定</string>
     <string name="CopyCallback">複製回調資料</string>
@@ -270,7 +270,7 @@
     <string name="Chat">聊天</string>
     <string name="Appearance">外觀</string>
     <string name="Donate">贊助</string>
-    <string name="DonateDesc">如果你喜歡 Nagram XF，請考慮支持開發。</string>
+    <string name="DonateDesc">如果你喜歡 KiraGram，請考慮支持開發。</string>
     <string name="DonateAfdian">愛發電</string>
     <string name="DonateKoFi">Ko-fi</string>
     <string name="ProviderTelegramAPI">Telegram API</string>

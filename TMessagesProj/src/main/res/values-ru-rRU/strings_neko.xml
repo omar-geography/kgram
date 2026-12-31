@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">Настройки N</string>
+    <string name="NekoSettings">Kira Settings</string>
     <string name="IPv6">Предпочитать IPv6</string>
     <string name="MessageMenu">Меню сообщений</string>
     <string name="HidePhone">Скрыть номер телефона</string>
@@ -69,7 +69,7 @@
     <string name="CallTo">Позвонить **%1$s**?</string>
     <string name="DisableNumberRounding">Не округлять числа</string>
     <string name="Categories">Настройки</string>
-    <string name="OfficialChannel">Канал Nagram</string>
+    <string name="OfficialChannel">Официальный канал KiraGram</string>
     <string name="About">О проекте</string>
     <string name="IgnoreBlockedAbout">Вы больше не будете видеть сообщения от заблокированных пользователей в группах.</string>
     <string name="SourceCode">Исходный код</string>
@@ -108,10 +108,10 @@
     <string name="DatacenterStatus">Состояние дата-центров</string>
     <string name="enhancedFileLoader">Увеличить скорость загрузки</string>
     <string name="MapProviderOpenFreeMap">Использовать OpenFreeMap вместо Google Карт</string>
-    <string name="UnknownNekoSettingsOption">В «Настройках N» нет такой опции.</string>
+    <string name="UnknownNekoSettingsOption">В «Kira Settings» нет такой опции.</string>
     <string name="PasscodeNeeded">Сначала необходимо включить блокировку паролем</string>
     <string name="PasscodeNeko">Пароль</string>
-    <string name="PasscodeShowInSettings">Показывать в «Настройках N»</string>
+    <string name="PasscodeShowInSettings">Показывать в «Kira Settings»</string>
     <string name="PasscodeShowInSettingsAbout">После скрытия вы сможете **ТОЛЬКО** открыть эту страницу по ссылке:</string>
     <string name="PasscodeSet">Установить пароль</string>
     <string name="PasscodeEdit">Изменить пароль</string>
@@ -149,7 +149,7 @@
     <string name="ClearRecentChats">Очистить недавние чаты</string>
     <string name="ClearRecentChatAlert">Вы хотите очистить недавние чаты?</string>
     <string name="CloudConfig">Облачная синхронизация</string>
-    <string name="CloudConfigDesc">Сохраните ваши «Настройки N» в облаке Telegram.</string>
+    <string name="CloudConfigDesc">Сохраните ваши «Kira Settings» в облаке Telegram.</string>
     <string name="CloudConfigSyncDate">Последняя синхронизация: %s, облако: %s</string>
     <string name="CloudConfigSyncDateNever">никогда</string>
     <string name="CloudConfigSync">Синхронизировать с облаком</string>
@@ -158,7 +158,7 @@
     <string name="CloudConfigRestoreShort">Восстановить</string>
     <string name="CloudConfigSyncing">Синхронизация...</string>
     <string name="CloudConfigAutoSync">Автосинхронизация</string>
-    <string name="CloudConfigAutoSyncDesc">Автоматическая синхронизация с облаком после изменений в «Настройках N».</string>
+    <string name="CloudConfigAutoSyncDesc">Автоматическая синхронизация с облаком после изменений в «Kira Settings».</string>
     <string name="CloudConfigSyncFailed">Не удалось синхронизировать настройки с облаком</string>
     <string name="CloudConfigRestoreFailed">Не удалось восстановить настройки из облака</string>
     <string name="CopyCallback">Копировать данные обратного вызова</string>
@@ -268,7 +268,7 @@
     <string name="Chat">Чаты</string>
     <string name="Appearance">Внешний вид</string>
     <string name="Donate">Поддержать</string>
-    <string name="DonateDesc">Если вам нравится Nagram XF, пожалуйста, поддержите разработку.</string>
+    <string name="DonateDesc">Если вам нравится KiraGram, пожалуйста, поддержите разработку.</string>
     <string name="DonateInfo">Нравится этот клиент? **Поддержать разработку**</string>
     <string name="iOSMessageInputField">Поле ввода сообщений в стиле iOS</string>
     <string name="DonateAfdian">Afdian</string>

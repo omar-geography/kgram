@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NagramX" translatable="false">Nagram X</string>
-    <string name="XChannel">قناة Nagram X</string>
-    <string name="NagramXForkChannel">قناة Nagram XF</string>
+    <string name="NagramX" translatable="false">KiraGram</string>
+    <string name="XChannel">القناة الثانية</string>
+    <string name="NagramXForkChannel">قناة KiraGram الرسمية</string>
     <string name="JoinOfficialChannelTitle">الانضمام إلى القناة الرسمية</string>
-    <string name="JoinOfficialChannelMessage">مرحباً بك في Nagram X! هل تود الانضمام إلى القناة الرسمية @NagramXF للحصول على آخر التحديثات والأخبار؟</string>
+    <string name="JoinOfficialChannelMessage">مرحباً بك في KiraGram! هل تود الانضمام إلى القناة الرسمية @kr_kr1 للحصول على آخر التحديثات والأخبار؟</string>
     <string name="EnableSaveDeletedMessages">حفظ الرسائل المحذوفة</string>
     <string name="OnceVideoMessageNote">سيتم الاحتفاظ برسالة الفيديو هذه بعد المشاهدة.</string>
     <string name="OncePhotoMessageNote">سيتم الاحتفاظ بهذه الصورة بعد المشاهدة.</string>
@@ -170,7 +170,7 @@
     <string name="Other">أخرى</string>
     <string name="RestartApp">إعادة تشغيل التطبيق</string>
     <string name="ResetSettings">إعادة ضبط الإعدادات</string>
-    <string name="ResetSettingsAlert">هل أنت متأكد من إعادة ضبط جميع إعدادات N-Settings؟</string>
+    <string name="ResetSettingsAlert">هل أنت متأكد من إعادة ضبط جميع الخيارات في Kira Settings؟</string>
     <string name="DontAutoPlayNextVoice">عدم تشغيل الرسالة الصوتية التالية تلقائياً</string>
     <string name="SaveToChatSubfolder">حفظ المرفقات حسب اسم المحادثة</string>
     <string name="MessageColoredBackground">خلفيات ملونة للرسائل</string>
@@ -393,8 +393,8 @@
     <string name="BackAnimationSpring">مرنة</string>
     <string name="BackAnimationPredictive">تنبؤية</string>
     <string name="AddToFilter">إضافة إلى فلتر</string>
-    <string name="UnifiedPushNeverReceivedNotifications">لم تتلقَّ أي إشعارات عبر UnifiedPush منذ تشغيل Nagram X.</string>
-    <string name="UnifiedPushLastReceivedNotification">آخر إشعار تم استلامه عبر UnifiedPush كان قبل %1$d ثانية.\n\nلقد تلقيت %2$d إشعاراً منذ تشغيل Nagram X.</string>
+    <string name="UnifiedPushNeverReceivedNotifications">لم تتلقَّ أي إشعارات عبر UnifiedPush منذ تشغيل KiraGram.</string>
+    <string name="UnifiedPushLastReceivedNotification">آخر إشعار تم استلامه عبر UnifiedPush كان قبل %1$d ثانية.\n\nلقد تلقيت %2$d إشعاراً منذ تشغيل KiraGram.</string>
     <string name="UnifiedPushCurrentEndpoint">نقطة اتصال UnifiedPush الحالية هي: %1$s</string>
     <string name="PlayOnce">تشغيل مرة واحدة</string>
     <string name="SwitchAccountNax">تبديل الحساب</string>
@@ -508,7 +508,7 @@
     <string name="PluginsEngine">محرك الإضافات</string>
     <string name="EnablePluginsEngine">تفعيل محرك الإضافات</string>
     <string name="PluginsEmptyTitle">لا توجد إضافات بعد</string>
-    <string name="PluginsEmptyChannelHint">ابحث عن إضافات موثوقة في قناة إضافات NagramXF.</string>
+    <string name="PluginsEmptyChannelHint">ابحث عن إضافات موثوقة في قناة إضافات KiraGram.</string>
     <string name="PluginsOpenChannel">فتح قناة الإضافات</string>
     <string name="PluginsNotFound">لم يتم العثور على إضافات</string>
     <string name="PluginDelete">حذف الإضافة؟</string>

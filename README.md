@@ -1,6 +1,6 @@
-# Nagram XF
+# KiraGram
 
-A fork of [Nagram X](https://github.com/risin42/NagramX) with additional features.
+Based on [NagramXF](https://github.com/Keeperorowner/NagramXF), a fork of [Nagram X](https://github.com/risin42/NagramX), with additional features.
 Includes most features from exteraGram and AyuGram.
 
 ## Sponsor
@@ -9,16 +9,16 @@ Includes most features from exteraGram and AyuGram.
 
 ## Download
 
-* [Telegram Channel](https://t.me/NagramXF)
-* [Telegram Beta Channel](https://t.me/NagramXFBetaAPKs)
-* [GitHub Releases](https://github.com/Keeperorowner/NagramXF/releases)
+* [Official Telegram Channel](https://t.me/kr_kr1)
+* [Second Telegram Channel](https://t.me/+LpizvGkCcMg4NzNi)
+* [GitHub Releases](https://github.com/omar-geography/kgram/releases)
 
 ## Compilation Guide
 
 1. Clone the repository with its submodules:
 
     ```bash
-    git clone --recursive --shallow-submodules https://github.com/Keeperorowner/NagramXF.git NagramXF
+    git clone --recursive --shallow-submodules https://github.com/omar-geography/kgram.git KiraGram
     ```
 
     If you already cloned the repository without submodules, run:

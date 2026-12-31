@@ -3,7 +3,6 @@ package tw.nekomimi.nekogram.settings;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
-import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -16,10 +15,8 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
-import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
-import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.ProfileActivity;
 
 import kotlin.Unit;
@@ -43,13 +40,10 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
     private int toggleLogsRow;
     private int sendLogsRow;
     private int clearLogsRow;
-    private int donateInfoRow;
 
     private int linksHeaderRow;
     private int forkChannelRow;
     private int xChannelRow;
-    private int channelTipsRow;
-    private int sourceCodeRow;
     private int datacenterStatusRow;
     private int linksShadowRow;
 
@@ -68,13 +62,10 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
             sendLogsRow = -1;
             clearLogsRow = -1;
         }
-        donateInfoRow = addRow();
 
         linksHeaderRow = addRow();
         forkChannelRow = addRow();
         xChannelRow = addRow();
-        channelTipsRow = addRow();
-        sourceCodeRow = addRow();
         datacenterStatusRow = addRow();
         linksShadowRow = addRow();
     }
@@ -99,20 +90,12 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
 
     private String getSimpleVersion() {
         String versionName = BuildConfig.VERSION_NAME.split("-")[0];
-        return "Nagram XF v" + versionName;
-    }
-
-    private void openDonatePage() {
-        android.app.Activity parent = getParentActivity();
-        if (parent == null) return;
-        Browser.openUrl(parent, "https://nagramxf.com/donate");
+        return getString(R.string.AppName) + " v" + versionName;
     }
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == versionRow) {
-            Browser.openUrl(getParentActivity(), "https://github.com/Keeperorowner/NagramXF#readme");
-        } else if (position == updatesRow) {
+        if (position == updatesRow) {
             showUpdatesDialog();
         } else if (position == toggleLogsRow) {
             boolean wasLogsEnabled = BuildVars.LOGS_ENABLED;
@@ -136,37 +119,27 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
         } else if (position == clearLogsRow) {
             FileLog.cleanupLogs();
         } else if (position == forkChannelRow) {
-            MessagesController.getInstance(currentAccount).openByUserName("NagramXF", NekoAboutActivity.this, 1);
+            MessagesController.getInstance(currentAccount).openByUserName("kr_kr1", NekoAboutActivity.this, 1);
         } else if (position == xChannelRow) {
-            MessagesController.getInstance(currentAccount).openByUserName("NagramX", NekoAboutActivity.this, 1);
-        } else if (position == channelTipsRow) {
-            Browser.openUrl(getParentActivity(), "https://t.me/Nagram_XF_Chat");
-        } else if (position == sourceCodeRow) {
-            Browser.openUrl(getParentActivity(), "https://github.com/Keeperorowner/NagramXF");
+            Browser.openUrl(getParentActivity(), "https://t.me/+LpizvGkCcMg4NzNi");
         } else if (position == datacenterStatusRow) {
             presentFragment(new DatacenterActivity(0));
         }
     }
 
     private void shiftRowsAfterLogsEnabled() {
-        donateInfoRow += 2;
         linksHeaderRow += 2;
         forkChannelRow += 2;
         xChannelRow += 2;
-        channelTipsRow += 2;
-        sourceCodeRow += 2;
         datacenterStatusRow += 2;
         linksShadowRow += 2;
         rowCount += 2;
     }
 
     private void shiftRowsAfterLogsDisabled() {
-        donateInfoRow -= 2;
         linksHeaderRow -= 2;
         forkChannelRow -= 2;
         xChannelRow -= 2;
-        channelTipsRow -= 2;
-        sourceCodeRow -= 2;
         datacenterStatusRow -= 2;
         linksShadowRow -= 2;
         rowCount -= 2;
@@ -268,25 +241,19 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
                     } else if (position == clearLogsRow) {
                         textCell.setTextAndIcon(getString(R.string.DebugClearLogs), R.drawable.msg_clear, false);
                     } else if (position == forkChannelRow) {
-                        textCell.setTextAndValueAndIcon(getString(R.string.NagramXForkChannel), "@NagramXF", R.drawable.msg_channel, true);
+                        textCell.setTextAndValueAndIcon(getString(R.string.NagramXForkChannel), "@kr_kr1", R.drawable.msg_channel, true);
                     } else if (position == xChannelRow) {
-                        textCell.setTextAndValueAndIcon(getString(R.string.XChannel), "@NagramX", R.drawable.msg_channel, true);
-                    } else if (position == channelTipsRow) {
-                        textCell.setTextAndValueAndIcon(getString(R.string.OfficialGroupChat), "@NagramXF_Chat", R.drawable.msg_viewchats, true);
-                    } else if (position == sourceCodeRow) {
-                        textCell.setTextAndValueAndIcon(getString(R.string.SourceCode), "GitHub", R.drawable.github_logo_white, true);
+                        textCell.setTextAndIcon(getString(R.string.XChannel), R.drawable.msg_channel, true);
                     } else if (position == datacenterStatusRow) {
                         textCell.setTextAndIcon(getString(R.string.DatacenterStatus), R.drawable.msg_info, false);
                     }
                     break;
-                case TYPE_INFO_PRIVACY:
-                    TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
-                    if (position == donateInfoRow) {
-                        infoCell.setBackground(new ColorDrawable(0x00000000));
-                        infoCell.setText(AndroidUtilities.replaceSingleTag(getString(R.string.DonateInfo), Theme.key_windowBackgroundWhiteLinkText, 0, NekoAboutActivity.this::openDonatePage, resourceProvider));
-                    }
-                    break;
             }
+        }
+
+        @Override
+        public boolean isEnabled(RecyclerView.ViewHolder holder) {
+            return holder.getItemViewType() != TYPE_DETAIL_SETTINGS && super.isEnabled(holder);
         }
 
         @Override
@@ -297,8 +264,6 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
                 return TYPE_DETAIL_SETTINGS;
             } else if (position == linksShadowRow) {
                 return TYPE_SHADOW;
-            } else if (position == donateInfoRow) {
-                return TYPE_INFO_PRIVACY;
             } else {
                 return TYPE_TEXT;
             }

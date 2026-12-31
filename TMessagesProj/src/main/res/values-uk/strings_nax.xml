@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NagramX" translatable="false">Nagram X</string>
-    <string name="XChannel">Канал Nagram X</string>
-    <string name="NagramXForkChannel">Канал Nagram XF</string>
+    <string name="NagramX" translatable="false">KiraGram</string>
+    <string name="XChannel">Другий канал</string>
+    <string name="NagramXForkChannel">Офіційний канал KiraGram</string>
     <string name="JoinOfficialChannelTitle">Приєднатися до офіційного каналу</string>
-    <string name="JoinOfficialChannelMessage">Ласкаво просимо до Nagram X! Бажаєте приєднатися до офіційного каналу @NagramXF, щоб отримувати останні новини та оновлення?</string>
+    <string name="JoinOfficialChannelMessage">Ласкаво просимо до KiraGram! Бажаєте приєднатися до офіційного каналу @kr_kr1, щоб отримувати останні новини та оновлення?</string>
     <string name="EnableSaveDeletedMessages">Зберігати видалені повідомлення</string>
     <string name="OnceVideoMessageNote">Це відеоповідомлення буде збережено після перегляду.</string>
     <string name="OncePhotoMessageNote">Це фото буде збережено після перегляду.</string>
@@ -170,7 +170,7 @@
     <string name="Other">Інше</string>
     <string name="RestartApp">Перезапустити додаток</string>
     <string name="ResetSettings">Скинути налаштування</string>
-    <string name="ResetSettingsAlert">Ви дійсно бажаєте повернути всі N-налаштування до типових?</string>
+    <string name="ResetSettingsAlert">Ви дійсно бажаєте повернути всі Kira Settings до типових?</string>
     <string name="DontAutoPlayNextVoice">Не відтворювати наступне голосове повідомлення</string>
     <string name="SaveToChatSubfolder">Зберігати вкладення в папки за назвою чату</string>
     <string name="MessageColoredBackground">Кольорове тло повідомлень</string>
@@ -393,7 +393,7 @@
     <string name="BackAnimationSpring">Пружна</string>
     <string name="BackAnimationPredictive">Предиктивна</string>
     <string name="AddToFilter">Додати до фільтра</string>
-    <string name="UnifiedPushNeverReceivedNotifications">З моменту запуску Nagram X сповіщень через UnifiedPush не надходило.</string>
+    <string name="UnifiedPushNeverReceivedNotifications">З моменту запуску KiraGram сповіщень через UnifiedPush не надходило.</string>
     <string name="UnifiedPushLastReceivedNotification">Останнє сповіщення через UnifiedPush надійшло %1$d с тому.\n\nОтримано сповіщень з моменту запуску: %2$d.</string>
     <string name="UnifiedPushCurrentEndpoint">Поточна кінцева точка UnifiedPush: %1$s</string>
     <string name="PlayOnce">Відтворити один раз</string>
@@ -508,7 +508,7 @@
     <string name="PluginsEngine">Механізм плагінів</string>
     <string name="EnablePluginsEngine">Увімкнути механізм плагінів</string>
     <string name="PluginsEmptyTitle">Плагінів ще немає</string>
-    <string name="PluginsEmptyChannelHint">Перевірені плагіни можна знайти в каналі плагінів NagramXF.</string>
+    <string name="PluginsEmptyChannelHint">Перевірені плагіни можна знайти в каналі плагінів KiraGram.</string>
     <string name="PluginsOpenChannel">Відкрити канал плагінів</string>
     <string name="PluginsNotFound">Плагіни не знайдено</string>
     <string name="PluginDelete">Видалити плагін?</string>

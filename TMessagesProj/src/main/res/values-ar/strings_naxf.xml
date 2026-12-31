@@ -361,7 +361,7 @@
     <string name="SwipeActionsOrderInfo">اضغط على أي إجراء لتفعيله أو تعطيله. اسحب الإجراءات المفعلة لتغيير ترتيبها.</string>
     <string name="SwipeActionsDisabled">معطّلة</string>
     <string name="SwipeActionsReadMessage">تحديد كمقروء</string>
-    <string name="SwipeActionsPreviewAuthor">NagramXF</string>
+    <string name="SwipeActionsPreviewAuthor">KiraGram</string>
     <string name="SwipeActionsPreviewQuote">نقرات كثيرة جداً فقط لنسخ رسالة أو ترجمتها…</string>
     <string name="SwipeActionsPreviewMessage">اسحب لليسار وحرك للأعلى أو الأسفل — كل شيء بحركة واحدة!</string>
     <string name="SwipeActionsReaction">تفاعل سريع</string>
