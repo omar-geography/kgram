@@ -1,6 +1,7 @@
 package com.exteragram.messenger.plugins.ui;
 
 import android.os.Bundle;
+import android.view.View;
 
 import com.exteragram.messenger.plugins.PluginsConstants;
 import com.exteragram.messenger.plugins.PythonPluginsEngine;
