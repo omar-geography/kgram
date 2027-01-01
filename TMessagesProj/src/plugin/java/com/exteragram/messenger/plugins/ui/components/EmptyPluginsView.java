@@ -50,7 +50,7 @@ public class EmptyPluginsView extends FrameLayout {
         container.addView(description, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
 
         ButtonWithCounterView button = new ButtonWithCounterView(context, resourcesProvider).setRound();
-        CharSequence label = LocaleController.getString(R.string.PluginsOpenChannel);
+        CharSequence label = LocaleController.getString(R.string.ExteraPluginCatalog);
         button.setText(label);
         button.setContentDescription(label);
         button.setFocusable(true);

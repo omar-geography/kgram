@@ -13,7 +13,8 @@ public final class PluginsConstants {
     public static final String PARAMS = "params";
     public static final String PLUGINS = "plugins";
     public static final String PLUGINS_EXT = ".plugin";
-    public static final String TRUSTED_PLUGINS_URL = "https://t.me/NagramXF_T_Plugins";
+    public static final String EXTERA_PLUGIN_FOLDER = "pPhOtEq00KhjYTc6";
+    public static final String TRUSTED_PLUGINS_URL = "https://t.me/addlist/" + EXTERA_PLUGIN_FOLDER;
     public static final String PLUGINS_SDK = "plugins-sdk";
     public static final String PYSDK_IMY = "pyPluginsSdk.imy";
     public static final String PYTHON = "python";

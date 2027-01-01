@@ -63,6 +63,9 @@ def wduiQ(module_name: str) -> Optional[str]:
     if not module_name:
         return None
     module_parts = module_name.split(".")
+    prefix = "_kgram_elyx_"
+    if module_parts[0].startswith(prefix):
+        return module_parts[0][len(prefix):] or None
     try:
         namespace_index = module_parts.index(ELYX_PLUGIN_NAMESPACE)
     except ValueError:

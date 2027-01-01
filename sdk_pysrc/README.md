@@ -34,3 +34,23 @@ though the archive only ships `elyxcore/`.
   code. The split exists only because the host looks up the archive by ABI.
 - Archive entries use a fixed timestamp so rebuilds are reproducible, and the
   `.pyc` files record bare module filenames rather than absolute build paths.
+
+## Structured exteraGram plugins
+
+The plugin flavor recognizes `.elyx`, `.eaf`, `.elyx.zip`, and `.eaf.zip`, as
+well as ordinary single-file `.plugin` files. Structured archives use the
+exteraGram `refmap` and `metainfo` layout. They are stored unmodified and loaded
+from a private runtime directory when enabled. The install preview reads
+metadata without running plugin code. Password-protected archives and archives
+that require bundled wheel files are currently unsupported; regular Python
+package requirements use the existing dependency installer.
+
+The in-app store uses the same default Telegram folder as exteraGram, without
+joining channels automatically. Its file entries open the original Telegram
+post, where the normal KGram installation confirmation still applies.
+
+Archive regression tests (host CPython 3.11 with PyYAML and packaging installed):
+
+```sh
+python3.11 -B Tools/test-plugin-elyx-archives.py
+```

@@ -507,7 +507,7 @@
     <string name="PluginsEngine">Plugins Engine</string>
     <string name="EnablePluginsEngine">Enable plugins engine</string>
     <string name="PluginsEmptyTitle">No plugins yet</string>
-    <string name="PluginsEmptyChannelHint">Find trusted plugins in the KiraGram plugin channel.</string>
+    <string name="PluginsEmptyChannelHint">Find plugins from the exteraGram repositories.</string>
     <string name="PluginsOpenChannel">Open plugin channel</string>
     <string name="PluginsNotFound">No plugins found</string>
     <string name="PluginDelete">Delete plugin?</string>
@@ -581,4 +581,10 @@
     <string name="RestoreSdkFromApk">Restore SDK from APK</string>
     <string name="PluginsRestartEngine">Restart Plugin Engine</string>
     <string name="ForceFontWeightFallback">Force Font Weight Fallback</string>
+
+    <string name="ExteraPluginCatalog">exteraGram Plugin Store</string>
+    <string name="ExteraPluginCatalogFolder">Open the source folder in Telegram</string>
+    <string name="ExteraPluginCatalogMore">Load more plugins</string>
+    <string name="ExteraPluginCatalogEmpty">No plugins or repositories found. You can open the source in Telegram.</string>
+    <string name="ExteraPluginCatalogTapFile">Tap a file to open its Telegram post and install it.</string>
 </resources>

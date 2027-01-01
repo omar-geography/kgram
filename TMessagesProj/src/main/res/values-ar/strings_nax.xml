@@ -508,7 +508,7 @@
     <string name="PluginsEngine">محرك الإضافات</string>
     <string name="EnablePluginsEngine">تفعيل محرك الإضافات</string>
     <string name="PluginsEmptyTitle">لا توجد إضافات بعد</string>
-    <string name="PluginsEmptyChannelHint">ابحث عن إضافات موثوقة في قناة إضافات KiraGram.</string>
+    <string name="PluginsEmptyChannelHint">تصفّح الإضافات من مستودعات exteraGram.</string>
     <string name="PluginsOpenChannel">فتح قناة الإضافات</string>
     <string name="PluginsNotFound">لم يتم العثور على إضافات</string>
     <string name="PluginDelete">حذف الإضافة؟</string>
@@ -582,4 +582,10 @@
     <string name="RestoreSdkFromApk">استعادة SDK من APK</string>
     <string name="PluginsRestartEngine">إعادة تشغيل محرك الإضافات</string>
     <string name="ForceFontWeightFallback">فرض بديل وزن الخط</string>
+
+    <string name="ExteraPluginCatalog">متجر إضافات exteraGram</string>
+    <string name="ExteraPluginCatalogFolder">فتح مجلد القنوات في تيليجرام</string>
+    <string name="ExteraPluginCatalogMore">عرض المزيد من الإضافات</string>
+    <string name="ExteraPluginCatalogEmpty">لم يُعثر على إضافات أو مستودعات. يمكنك فتح المصدر في تيليجرام.</string>
+    <string name="ExteraPluginCatalogTapFile">اضغط على ملف لفتح منشوره في تيليجرام وتثبيته.</string>
 </resources>

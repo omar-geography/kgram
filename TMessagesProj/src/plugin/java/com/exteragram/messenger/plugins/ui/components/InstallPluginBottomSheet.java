@@ -430,14 +430,19 @@ public class InstallPluginBottomSheet extends BottomSheetWithRecyclerListView {
         openButton.setContentDescription(openLabel);
         styleHeaderButton(openButton);
         openButton.setOnClickListener(v -> openFile(params));
-        headerActions.addView(openButton, LayoutHelper.createLinear(40, 40));
+        boolean showFileViewer = !PythonPluginsEngine.isZipFile(new File(params.filePath));
+        if (showFileViewer) {
+            headerActions.addView(openButton, LayoutHelper.createLinear(40, 40));
+        }
         root.addView(headerActions, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, 44, Gravity.END | Gravity.TOP, 0, 14, 12, 0));
 
         expandedTranslateButton = new PluginTranslateButton(activity, resourcesProvider);
         expandedTranslateButton.setTranslation(translation);
         expandedTranslateItem = actionBar.createMenu().addItem(TRANSLATE, 0, resourcesProvider);
         expandedTranslateItem.addView(expandedTranslateButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        actionBar.createMenu().addItem(OPEN_FILE, R.drawable.msg_openin, resourcesProvider).setContentDescription(openLabel);
+        if (showFileViewer) {
+            actionBar.createMenu().addItem(OPEN_FILE, R.drawable.msg_openin, resourcesProvider).setContentDescription(openLabel);
+        }
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {

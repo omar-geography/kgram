@@ -431,7 +431,7 @@ public class PluginsController implements PluginsHooks {
             return false;
         }
         String path = MessageHelper.getPathToMessage(messageObject);
-        return !TextUtils.isEmpty(path) && isPlugin(new File(path));
+        return isPlugin(new File(TextUtils.isEmpty(path) ? messageObject.getDocumentName() : path), messageObject);
     }
 
     public static boolean isPlugin(File file) {
@@ -459,11 +459,15 @@ public class PluginsController implements PluginsHooks {
     }
 
     public static PluginsEngine getPluginEngine(File file) {
+        return getPluginEngine(file, null);
+    }
+
+    private static PluginsEngine getPluginEngine(File file, MessageObject message) {
         if (file == null) {
             return null;
         }
         for (PluginsEngine engine : engines.values()) {
-            if (engine != null && engine.isPlugin(file)) {
+            if (engine != null && engine.isPlugin(file, message)) {
                 return engine;
             }
         }
@@ -867,7 +871,7 @@ public class PluginsController implements PluginsHooks {
 
     public void showInstallDialog(BaseFragment baseFragment, MessageObject messageObject) {
         try {
-            showInstallDialog(baseFragment, InstallPluginBottomSheet.PluginInstallParams.of(messageObject));
+            showInstallDialog(baseFragment, InstallPluginBottomSheet.PluginInstallParams.of(messageObject), messageObject);
         } catch (Throwable t) {
             showInstallDialogError(baseFragment, messageObject != null ? messageObject.getDocumentName() : null, t);
         }
@@ -875,13 +879,13 @@ public class PluginsController implements PluginsHooks {
 
     public void showInstallDialog(BaseFragment baseFragment, String filePath, boolean external) {
         try {
-            showInstallDialog(baseFragment, new InstallPluginBottomSheet.PluginInstallParams(filePath, external));
+            showInstallDialog(baseFragment, new InstallPluginBottomSheet.PluginInstallParams(filePath, external), null);
         } catch (Throwable t) {
             showInstallDialogError(baseFragment, filePath != null ? new File(filePath).getName() : null, t);
         }
     }
 
-    private void showInstallDialog(BaseFragment baseFragment, InstallPluginBottomSheet.PluginInstallParams params) {
+    private void showInstallDialog(BaseFragment baseFragment, InstallPluginBottomSheet.PluginInstallParams params, MessageObject message) {
         if (baseFragment == null || params == null || TextUtils.isEmpty(params.filePath) || !AndroidUtilities.isActivityRunning(baseFragment.getParentActivity())) {
             return;
         }
@@ -897,7 +901,7 @@ public class PluginsController implements PluginsHooks {
                     .show();
             return;
         }
-        PluginsEngine engine = getPluginEngine(file);
+        PluginsEngine engine = getPluginEngine(file, message);
         if (engine != null) {
             try {
                 engine.showInstallDialog(baseFragment, params);

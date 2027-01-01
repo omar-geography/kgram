@@ -200,20 +200,40 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         return sb.toString();
     }
 
+    public static boolean isArchiveName(String name) {
+        if (name == null) {
+            return false;
+        }
+        name = name.toLowerCase(java.util.Locale.ROOT);
+        return name.endsWith(".elyx") || name.endsWith(".eaf")
+                || name.endsWith(".elyx.zip") || name.endsWith(".eaf.zip");
+    }
+
+    public static boolean isPluginName(String name) {
+        if (name == null) {
+            return false;
+        }
+        name = name.toLowerCase(java.util.Locale.ROOT);
+        return isArchiveName(name) || name.endsWith(PluginsConstants.PLUGINS_EXT)
+                || name.endsWith(".py") || name.endsWith(".plugin.txt")
+                || name.endsWith(".extera") || name.endsWith(".plg");
+    }
+
     @Override
     public boolean isPlugin(File file) {
+        return isPlugin(file, null);
+    }
+
+    @Override
+    public boolean isPlugin(File file, MessageObject message) {
         if (file == null) {
             return false;
         }
-        String name = file.getName().toLowerCase(java.util.Locale.ROOT);
-        return name.endsWith(PluginsConstants.PLUGINS_EXT)
-                || name.endsWith(".py")
-                || name.endsWith(".elyx")
-                || name.endsWith(".eaf")
-                || name.endsWith(".zip")
-                || name.endsWith(".plugin.txt")
-                || name.endsWith(".extera")
-                || name.endsWith(".plg");
+        if (message != null) {
+            // FileLoader may store Telegram documents under generated names.
+            return isPluginName(message.getDocumentName());
+        }
+        return isPluginName(file.getName()) || (file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".zip") && isZipFile(file));
     }
 
     @Override
@@ -1074,7 +1094,9 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                     path.callAttr("append", getPluginsController().pluginsDir.getAbsolutePath());
                 }
 
-                File[] files = getPluginsController().pluginsDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".py"));
+                File[] files = getPluginsController().pluginsDir.listFiles((dir, name) ->
+                        name.endsWith(".elyx") || (name.endsWith(".py")
+                                && !new File(dir, installedPluginId(name) + ".elyx").isFile()));
                 if (files == null) {
                     return;
                 }
@@ -1084,7 +1106,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 // phase 2 on this same background queue.
                 java.util.ArrayList<File> validFiles = new java.util.ArrayList<>();
                 for (File file : files) {
-                    String pluginId = file.getName().substring(0, file.getName().length() - 3);
+                    String pluginId = installedPluginId(file.getName());
                     PluginsController.PluginValidationResult validationResult = null;
                     try {
                         validationResult = validatePluginFromFile(file.getAbsolutePath());
@@ -1123,7 +1145,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 // Phase 2: import + on_plugin_load (slow) for each plugin, notifying
                 // per-plugin so the list state updates as each one finishes.
                 for (File file : validFiles) {
-                    String pluginId = file.getName().substring(0, file.getName().length() - 3);
+                    String pluginId = installedPluginId(file.getName());
                     long pluginStart = System.currentTimeMillis();
                     try {
                         loadPlugin(pluginId, file.getAbsolutePath(), getPluginsController().plugins.get(pluginId), null, true);
@@ -1229,14 +1251,19 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             if (python == null) {
                 throw new Exception("Failed to import plugin module: " + pluginId);
             }
-            PyObject module = python.getModule(pluginId);
+            File installedFile = getInstalledPluginFile(pluginId);
+            boolean archive = installedFile.getName().endsWith(".elyx");
+            PyObject module = archive
+                    ? python.getModule("elyxcore._archive").callAttr("load_module", installedFile.getAbsolutePath(),
+                            pluginId, new File(ApplicationLoader.applicationContext.getCacheDir(), "elyx-runtime").getAbsolutePath())
+                    : python.getModule(pluginId);
             if (module == null) {
                 throw new Exception("Failed to import plugin module: " + pluginId);
             }
             PyObject moduleFile = module.get("__file__");
             String file = moduleFile != null ? moduleFile.toString() : null;
             String expectedFile = canonicalPathOrNull(new File(getPluginsController().pluginsDir, pluginId + ".py").getAbsolutePath());
-            if (expectedFile == null || !expectedFile.equals(canonicalPathOrNull(file))) {
+            if (!archive && (expectedFile == null || !expectedFile.equals(canonicalPathOrNull(file)))) {
                 throw new Exception("Plugin module '" + pluginId + "' was loaded from a different location ("
                         + file + "). Make sure your plugin id matches the plugin file name.");
             }
@@ -1326,6 +1353,9 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 } catch (Throwable t) {
                     FileLog.e("Error during SDK cleanup for " + pluginId, t);
                 }
+            }
+            if (getInstalledPluginFile(pluginId).getName().endsWith(".elyx") && getPython() != null) {
+                getPython().getModule("elyxcore._archive").callAttr("unload", pluginId);
             }
             deleteStaleBytecode(pluginId);
             refreshImportCaches(pluginId, getPluginsController().pluginsDir);
@@ -1474,6 +1504,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             String pluginId = null;
             String enabledKey = null;
             File targetFile = null;
+            File previousFile = null;
             File stagedFile = null;
             File backupFile = null;
             Plugin previousPlugin = null;
@@ -1486,6 +1517,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             boolean wasActive = false;
             boolean dependencyUpdateStarted = false;
             boolean previousUnloaded = false;
+            boolean previousMoved = false;
             boolean targetReplaced = false;
             String error = null;
             try {
@@ -1504,12 +1536,13 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 enabledKey = PluginsController.PREF_PLUGIN_ENABLED_KEY_PREFIX + pluginId;
                 hadEnabledPreference = controller.preferences.contains(enabledKey);
                 wasEnabled = controller.preferences.getBoolean(enabledKey, false);
-                targetFile = new File(directory, pluginId + ".py");
+                previousFile = getInstalledPluginFile(pluginId);
+                targetFile = new File(directory, pluginId + (isZipFile(stagedFile) ? ".elyx" : ".py"));
                 if (dependencyDelegate != null && dependencyDelegate.isCancelled()) {
                     throw new PipController.InstallationCancelledException();
                 }
 
-                if (targetFile.exists()) {
+                if (previousFile.exists()) {
                     previousPlugin = controller.plugins.get(pluginId);
                     wasActive = previousPlugin != null && previousPlugin.isEnabled();
                     previousError = previousPlugin != null ? previousPlugin.getError() : null;
@@ -1524,7 +1557,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                     }
                     File backup = File.createTempFile(pluginId + "-", ".py.bak", directory);
                     backupFile = backup;
-                    copyPluginFile(targetFile, backup);
+                    copyPluginFile(previousFile, backup);
                 }
 
                 PipController.INSTANCE.beginPluginUpdate(pluginId);
@@ -1532,6 +1565,10 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 if (backupFile != null) {
                     previousUnloaded = true;
                     unloadPlugin(pluginId);
+                    if (!previousFile.equals(targetFile)) {
+                        Os.rename(previousFile.getAbsolutePath(), backupFile.getAbsolutePath());
+                        previousMoved = true;
+                    }
                 }
                 Os.rename(stagedFile.getAbsolutePath(), targetFile.getAbsolutePath());
                 targetReplaced = true;
@@ -1560,9 +1597,12 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                 if (targetReplaced || previousUnloaded) {
                     restoreEnabledPreference(controller.preferences, enabledKey, hadEnabledPreference, wasEnabled);
                     if (backupFile != null) {
-                        if (targetReplaced) {
+                        if (targetReplaced || previousMoved) {
                             try {
-                                Os.rename(backupFile.getAbsolutePath(), targetFile.getAbsolutePath());
+                                if (targetReplaced && !previousFile.equals(targetFile)) {
+                                    Os.unlink(targetFile.getAbsolutePath());
+                                }
+                                Os.rename(backupFile.getAbsolutePath(), previousFile.getAbsolutePath());
                             } catch (Throwable restoreError) {
                                 t.addSuppressed(restoreError);
                                 FileLog.e("Plugin backup retained at " + backupFile, restoreError);
@@ -1584,7 +1624,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                                 if (previousPaths == null && restoreActive && !ExteraConfig.pluginsSafeMode) {
                                     previousPaths = PipController.INSTANCE.getRegisteredDependencyPaths(pluginId);
                                 }
-                                loadPlugin(pluginId, targetFile.getAbsolutePath(), previousPlugin, null, restoreActive, false, previousPaths);
+                                loadPlugin(pluginId, previousFile.getAbsolutePath(), previousPlugin, null, restoreActive, false, previousPaths);
                                 if (!restoreActive && previousPlugin != null) {
                                     previousPlugin.setError(previousError);
                                 }
@@ -1674,7 +1714,8 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             Map<String, String> pluginMetadata = parsePluginMetadata(filePath);
             String pluginId = pluginMetadata.get("id");
             String pluginName = pluginMetadata.get("name");
-            if (TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(pluginName)) {
+            boolean archive = isZipFile(new File(filePath));
+            if (!archive && (TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(pluginName))) {
                 String baseName = new File(filePath).getName()
                         .replaceFirst("(?i)\\.(plugin\\.txt|plugin|py|elyx|eaf|zip|extera|plg)$", "");
                 if (TextUtils.isEmpty(pluginId) && !TextUtils.isEmpty(pluginName)) {
@@ -1686,7 +1727,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             if (TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(pluginName)) {
                 return new PluginsController.PluginValidationResult(null, "Plugin metadata must contain non-empty '__id__' and '__name__'.");
             }
-            if (!pluginId.matches("^[a-zA-Z][a-zA-Z0-9_-]{1,31}$")) {
+            if (!archive && !pluginId.matches("^[a-zA-Z][a-zA-Z0-9_-]{1,31}$")) {
                 String sanitized = sanitizePluginId(pluginId, pluginName);
                 if (!sanitized.matches("^[a-zA-Z][a-zA-Z0-9_-]{1,31}$")) {
                     return new PluginsController.PluginValidationResult(null, "Plugin '__id__' must be 2-32 characters long, start with a letter, and contain only latin letters, numbers, dashes and underscores.");
@@ -2105,12 +2146,14 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         return cleaned;
     }
 
-    private static boolean isZipFile(File file) {
+    public static boolean isZipFile(File file) {
         try (FileInputStream fis = new FileInputStream(file)) {
             byte[] header = new byte[4];
-            return fis.read(header) == 4 && header[0] == 0x50 && header[1] == 0x4B
-                    && (header[2] == 0x03 || header[2] == 0x05 || header[2] == 0x07);
-        } catch (Throwable ignored) {
+            if (fis.read(header) != 4 || header[0] != 0x50 || header[1] != 0x4B) {
+                return false;
+            }
+            return (header[2] == 0x03 && header[3] == 0x04) || (header[2] == 0x05 && header[3] == 0x06);
+        } catch (IOException ignored) {
             return false;
         }
     }
@@ -2153,58 +2196,6 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         }
     }
 
-    private static void parseMetadataFromZip(File file, Map<String, String> out) {
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file)) {
-            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
-            String mainCandidate = null;
-            while (entries.hasMoreElements()) {
-                java.util.zip.ZipEntry entry = entries.nextElement();
-                if (entry.isDirectory()) {
-                    continue;
-                }
-                String lower = entry.getName().toLowerCase(java.util.Locale.ROOT);
-                if (lower.endsWith("metainfo.json") || lower.endsWith("manifest.json") || lower.endsWith("plugin.json")) {
-                    try (java.io.InputStream is = zip.getInputStream(entry)) {
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        byte[] buf = new byte[4096];
-                        int r;
-                        while ((r = is.read(buf)) > 0 && bos.size() < 256 * 1024) {
-                            bos.write(buf, 0, r);
-                        }
-                        org.json.JSONObject json = new org.json.JSONObject(bos.toString("UTF-8").replace("\uFEFF", ""));
-                        for (String key : new String[]{"id", "name", "description", "author", "version", "icon"}) {
-                            String val = json.optString(key, json.optString("__" + key + "__", ""));
-                            if (!TextUtils.isEmpty(val) && TextUtils.isEmpty(out.get(key))) {
-                                out.put(key, val.trim());
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                } else if (lower.endsWith("main.py") || lower.endsWith("main.plugin")) {
-                    mainCandidate = entry.getName();
-                } else if (mainCandidate == null && (lower.endsWith(".py") || lower.endsWith(".plugin"))) {
-                    mainCandidate = entry.getName();
-                }
-            }
-            if ((TextUtils.isEmpty(out.get("id")) || TextUtils.isEmpty(out.get("name"))) && mainCandidate != null) {
-                java.util.zip.ZipEntry entry = zip.getEntry(mainCandidate);
-                if (entry != null) {
-                    try (java.io.InputStream is = zip.getInputStream(entry)) {
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        byte[] buf = new byte[4096];
-                        int r;
-                        while ((r = is.read(buf)) > 0 && bos.size() < 256 * 1024) {
-                            bos.write(buf, 0, r);
-                        }
-                        parseMetadataFromText(bos.toString("UTF-8"), out);
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            FileLog.e("Failed to inspect archive plugin metadata: " + file.getAbsolutePath(), t);
-        }
-    }
-
     public Map<String, String> parsePluginMetadata(String filePath) {
         HashMap<String, String> result = new HashMap<>();
         if (filePath == null) {
@@ -2215,8 +2206,20 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             return result;
         }
         if (isZipFile(file)) {
-            parseMetadataFromZip(file, result);
+            Python python = getPython();
+            if (python == null) {
+                throw new IllegalStateException("Python engine is not available");
+            }
+            PyObject metadata = python.getModule("elyxcore._archive").callAttr("read_metadata", filePath);
+            if (metadata != null) {
+                for (Map.Entry<PyObject, PyObject> entry : metadata.asMap().entrySet()) {
+                    result.put(entry.getKey().toString(), entry.getValue().toString());
+                }
+            }
             return result;
+        }
+        if (isArchiveName(file.getName())) {
+            throw new IllegalArgumentException("Invalid Elyx/EAF archive: expected a ZIP container");
         }
         if (getPython() != null) {
             try {
@@ -2477,9 +2480,19 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         return null;
     }
 
+    private static String installedPluginId(String name) {
+        return name.substring(0, name.lastIndexOf('.'));
+    }
+
+    private File getInstalledPluginFile(String pluginId) {
+        File dir = getPluginsController().pluginsDir;
+        File archive = new File(dir, pluginId + ".elyx");
+        return archive.isFile() ? archive : new File(dir, pluginId + ".py");
+    }
+
     @Override
     public String getPluginPath(String pluginId) {
-        return getPluginsController().pluginsDir.getAbsolutePath() + File.separator + pluginId + ".py";
+        return getInstalledPluginFile(pluginId).getAbsolutePath();
     }
 
     @Override
@@ -2488,11 +2501,9 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         PipController.INSTANCE.uninstallDependencies(pluginId);
         pruneDependencyPaths();
         getPluginsController().plugins.remove(pluginId);
-        File file = new File(getPluginsController().pluginsDir, pluginId + ".py");
-        if (file.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
-        }
+        File directory = getPluginsController().pluginsDir;
+        deleteFileIfExists(new File(directory, pluginId + ".py"));
+        deleteFileIfExists(new File(directory, pluginId + ".elyx"));
         if (PluginsController.isPluginPinned(pluginId)) {
             PluginsController.setPluginPinned(pluginId, false);
         }
@@ -2610,6 +2621,10 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         }
     }
 
+    private String exportExtension(String pluginId) {
+        return getInstalledPluginFile(pluginId).getName().endsWith(".elyx") ? ".elyx" : PluginsConstants.PLUGINS_EXT;
+    }
+
     @Override
     public void sharePlugin(String pluginId) {
         BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
@@ -2622,7 +2637,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             //noinspection ResultOfMethodCallIgnored
             tempDir.mkdirs();
         }
-        File outputFile = new File(tempDir, pluginId + PluginsConstants.PLUGINS_EXT);
+        File outputFile = new File(tempDir, pluginId + exportExtension(pluginId));
         try {
             copyFile(pluginPath, outputFile);
             Uri uri = FileProvider.getUriForFile(lastFragment.getContext(), ApplicationLoader.getApplicationId() + ".provider", outputFile);
@@ -2648,7 +2663,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
         }
-        File outputFile = new File(dir, pluginId + PluginsConstants.PLUGINS_EXT);
+        File outputFile = new File(dir, pluginId + exportExtension(pluginId));
         try {
             copyFile(getPluginPath(pluginId), outputFile);
             Uri uri = FileProvider.getUriForFile(lastFragment.getContext(), ApplicationLoader.getApplicationId() + ".provider", outputFile);
@@ -2670,7 +2685,9 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             return;
         }
         File file = new File(getPluginPath(pluginId));
-        if (file.exists()) {
+        if (isZipFile(file)) {
+            sharePlugin(pluginId);
+        } else if (file.exists()) {
             PluginFileViewer.getInstance().open(lastFragment, file, pluginId + ".plugin");
         }
     }
