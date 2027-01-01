@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -2691,6 +2693,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         Toast.makeText(this, LocaleController.getString(R.string.UnsupportedContent), Toast.LENGTH_SHORT).show();
                     }
                 } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+                    if (KiraFonts.handleIntent(this, intent)) return true;
                     Uri data = intent.getData();
 
                     final LinkManager linkManager = new LinkManager(this, intentAccount[0], progress, openedTelegram);

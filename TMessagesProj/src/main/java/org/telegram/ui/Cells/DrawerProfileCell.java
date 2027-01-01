@@ -1,6 +1,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -148,7 +150,7 @@ public class DrawerProfileCell extends FrameLayout implements NotificationCenter
         };
         nameTextView.setPadding(0, AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4));
         nameTextView.setTextSize(15);
-        nameTextView.setTypeface(AndroidUtilities.bold());
+        nameTextView.setTypeface(KiraFonts.titleBold());
         nameTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         nameTextView.setEllipsizeByGradient(true);
         nameTextView.setRightDrawableOutside(true);

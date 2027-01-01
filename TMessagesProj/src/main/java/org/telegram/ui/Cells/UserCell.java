@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import org.telegram.messenger.FileLog;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -196,7 +198,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
         nameTextView = new SimpleTextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        nameTextView.setTypeface(AndroidUtilities.bold());
+        nameTextView.setTypeface(KiraFonts.titleBold());
         nameTextView.setTextSize(16);
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 + (checkbox == 2 ? 18 : 0) + additionalPadding : (64 + padding), 10, LocaleController.isRTL ? (64 + padding) : 28 + (checkbox == 2 ? 18 : 0) + additionalPadding, 0));
@@ -468,7 +470,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     }
 
     public void setNameTypeface(Typeface typeface) {
-        nameTextView.setTypeface(typeface);
+        nameTextView.setTypeface(KiraFonts.title(typeface));
     }
 
     public void setCurrentId(int id) {

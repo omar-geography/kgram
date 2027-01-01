@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -391,6 +393,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
         dismissed = false;
         super.show();
+        if (getWindow() != null) KiraFonts.watchTextViews(getWindow().getDecorView());
         startEnterAnimation();
         if (progressViewContainer != null && progressViewStyle == ALERT_TYPE_SPINNER) {
             progressViewContainer.setScaleX(0);

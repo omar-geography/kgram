@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.find;
@@ -4055,8 +4057,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (compactHeaderBoldPaint == null) {
             compactHeaderBoldPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            compactHeaderBoldPaint.setTypeface(AndroidUtilities.bold());
+            compactHeaderBoldPaint.setTypeface(KiraFonts.titleBold());
             compactHeaderTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            if (KiraFonts.body(android.graphics.Typeface.NORMAL) != null) compactHeaderTextPaint.setTypeface(KiraFonts.body(android.graphics.Typeface.NORMAL));
         }
         compactHeaderBoldPaint.setTextSize(Theme.chat_replyNamePaint.getTextSize());
         compactHeaderTextPaint.setTextSize(Theme.chat_replyTextPaint.getTextSize());
@@ -17318,7 +17321,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         includeAvatar = false;
                     }
                     lastLine = new SpannableStringBuilder((includeAvatar ? "A " : "") + name);
-                    ((SpannableStringBuilder) lastLine).setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, lastLine.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ((SpannableStringBuilder) lastLine).setSpan(new TypefaceSpan(KiraFonts.titleBold()), 0, lastLine.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     if (includeAvatar) {
                         ((SpannableStringBuilder) lastLine).setSpan(forwardAvatar, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
@@ -17374,7 +17377,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     forwardNameCenterX = (int) Math.ceil(Theme.chat_forwardNamePaint.measureText(name, 0, name.length())) / 2;
                     if (currentForwardName == null || messageObject.messageOwner.fwd_from.from_id != null) {
-                        stringBuilder.setSpan(new TypefaceSpan(AndroidUtilities.bold()), 0, stringBuilder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        stringBuilder.setSpan(new TypefaceSpan(KiraFonts.titleBold()), 0, stringBuilder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                     lastLine = stringBuilder;
                 }
@@ -21841,8 +21844,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (compactHeaderBoldPaint == null) {
             compactHeaderBoldPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            compactHeaderBoldPaint.setTypeface(AndroidUtilities.bold());
+            compactHeaderBoldPaint.setTypeface(KiraFonts.titleBold());
             compactHeaderTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            if (KiraFonts.body(android.graphics.Typeface.NORMAL) != null) compactHeaderTextPaint.setTypeface(KiraFonts.body(android.graphics.Typeface.NORMAL));
         }
         compactHeaderTextPaint.setTextSize(Theme.chat_replyTextPaint.getTextSize());
         final int count = getRepliesCount();

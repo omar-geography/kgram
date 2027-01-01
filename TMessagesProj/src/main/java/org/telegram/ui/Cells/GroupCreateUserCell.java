@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import org.telegram.messenger.FileLog;
@@ -157,7 +159,7 @@ public class GroupCreateUserCell extends FrameLayout implements Theme.Colorable 
         };
         NotificationCenter.listenEmojiLoading(nameTextView);
         ThemeBind.textColor(nameTextView, forceDarkTheme ? Theme.key_voipgroup_nameText : Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        nameTextView.setTypeface(AndroidUtilities.bold());
+        nameTextView.setTypeface(KiraFonts.titleBold());
         nameTextView.setTextSize(16);
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, (LocaleController.isRTL ? 28 : 72) + padding, 10, (LocaleController.isRTL ? 72 : 28) + padding, 0));

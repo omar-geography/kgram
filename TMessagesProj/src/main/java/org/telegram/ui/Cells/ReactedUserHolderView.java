@@ -1,5 +1,7 @@
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -152,6 +154,7 @@ public class ReactedUserHolderView extends FrameLayout implements Theme.Colorabl
         };
         NotificationCenter.listenEmojiLoading(titleView);
         titleView.setTextSize(16);
+        titleView.setTypeface(KiraFonts.titleRegular());
         ThemeBind.textColor(titleView, Theme.key_actionBarDefaultSubmenuItem, resourcesProvider);
         titleView.setEllipsizeByGradient(true);
         titleView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

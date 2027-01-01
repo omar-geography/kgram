@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import org.telegram.messenger.FileLog;
 import android.content.Context;
 import android.graphics.PorterDuff;
@@ -92,6 +94,7 @@ public class UserCell2 extends FrameLayout implements Theme.Colorable {
         NotificationCenter.listenEmojiLoading(nameTextView);
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         nameTextView.setTextSize(17);
+        nameTextView.setTypeface(KiraFonts.titleRegular());
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 28 + (checkbox == 2 ? 18 : 0) : (68 + padding), 14.5f, LocaleController.isRTL ? (68 + padding) : 28 + (checkbox == 2 ? 18 : 0), 0));
 
@@ -135,7 +138,7 @@ public class UserCell2 extends FrameLayout implements Theme.Colorable {
     }
 
     public void setNameTypeface(Typeface typeface) {
-        nameTextView.setTypeface(typeface);
+        nameTextView.setTypeface(KiraFonts.title(typeface));
     }
 
     public void setCurrentId(int id) {

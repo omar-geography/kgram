@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
@@ -269,6 +271,8 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
     public static Typeface bold() {
+        Typeface custom = KiraFonts.body(Typeface.BOLD);
+        if (custom != null) return custom;
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 mediumTypeface = Typeface.create(null, 500, false);
@@ -2531,6 +2535,8 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        Typeface custom = KiraFonts.forAsset(assetPath);
+        if (custom != null) return custom;
         return typefaceCache.computeIfAbsent(assetPath, path -> {
             try {
                 if (NekoConfig.typeface.Bool()) {
@@ -4332,6 +4338,7 @@ public class AndroidUtilities {
             f = FileLoader.getInstance(UserConfig.selectedAccount).getPathToMessage(message.messageOwner);
         }
         if (f != null && f.exists()) {
+            if (KiraFonts.openFile(activity, f, message.getDocumentName())) return;
             if (com.exteragram.messenger.plugins.IntentsController.dispatchFileOpen(
                     place,
                     f, fileName, message, activity, parentFragment)) {
@@ -4412,6 +4419,7 @@ public class AndroidUtilities {
 
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
         if (f != null && f.exists()) {
+            if (KiraFonts.openFile(activity, f, fileName)) return true;
             String realMimeType = null;
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

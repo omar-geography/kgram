@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.isTablet;
 import static org.telegram.ui.GroupCallActivity.TRANSITION_DURATION;
@@ -431,6 +433,7 @@ public class VoIPFragment implements
         wm.addView(windowView, layoutParams);
         View view = fragment.createView(activity);
         windowView.addView(view);
+        KiraFonts.watchTextViews(windowView);
 
         if (transitionFromPip) {
             fragment.enterTransitionProgress = 0f;
@@ -1020,6 +1023,7 @@ public class VoIPFragment implements
         callingUserPhotoViewMini.setRoundRadius(AndroidUtilities.dp(135) / 2);
 
         callingUserTitle = new TextView(context);
+        callingUserTitle.setTypeface(KiraFonts.title(callingUserTitle.getTypeface()));
         callingUserTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 28);
         CharSequence name = ContactsController.formatName(callingUser.first_name, callingUser.last_name);
         name = Emoji.replaceEmoji(name, callingUserTitle.getPaint().getFontMetricsInt(), false);

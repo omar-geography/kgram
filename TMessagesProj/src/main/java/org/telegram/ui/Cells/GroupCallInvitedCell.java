@@ -1,5 +1,7 @@
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import org.telegram.messenger.FileLog;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -55,7 +57,7 @@ public class GroupCallInvitedCell extends FrameLayout implements Theme.Colorable
 
         nameTextView = new SimpleTextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_voipgroup_nameText);
-        nameTextView.setTypeface(AndroidUtilities.bold());
+        nameTextView.setTypeface(KiraFonts.titleBold());
         nameTextView.setTextSize(16);
         nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
         addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 54 : 67, 10, LocaleController.isRTL ? 67 : 54, 0));

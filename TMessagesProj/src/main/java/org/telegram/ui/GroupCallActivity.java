@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static android.content.Context.AUDIO_SERVICE;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -4643,7 +4645,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 TextView textView = new TextView(context);
                 ThemeBind.textColor(textView, Theme.key_voipgroup_actionBarItems);
                 textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-                textView.setTypeface(AndroidUtilities.bold());
+                textView.setTypeface(KiraFonts.titleBold());
                 textView.setGravity(Gravity.LEFT | Gravity.TOP);
                 textView.setSingleLine(true);
                 textView.setEllipsize(TextUtils.TruncateAt.END);
@@ -7586,7 +7588,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             TextView textView = new TextView(getContext());
             ThemeBind.textColor(textView, Theme.key_voipgroup_actionBarItems);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-            textView.setTypeface(AndroidUtilities.bold());
+            textView.setTypeface(KiraFonts.titleBold());
             textView.setLines(1);
             textView.setMaxLines(1);
             textView.setSingleLine(true);

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -42,6 +44,7 @@ public class JoinSheetUserCell extends FrameLayout {
         nameTextView = new TextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_dialogTextBlack);
         nameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        nameTextView.setTypeface(KiraFonts.title(nameTextView.getTypeface()));
         nameTextView.setMaxLines(1);
         nameTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         nameTextView.setLines(1);

@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import org.telegram.messenger.simbinding.SimBindController;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -433,6 +435,18 @@ public class ApplicationLoader extends Application {
         }
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
+
+        if (KiraFonts.body(android.graphics.Typeface.NORMAL) != null) {
+            registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+                @Override public void onActivityCreated(Activity a, android.os.Bundle state) { KiraFonts.watchTextViews(a.getWindow().getDecorView()); }
+                @Override public void onActivityStarted(Activity a) {}
+                @Override public void onActivityResumed(Activity a) {}
+                @Override public void onActivityPaused(Activity a) {}
+                @Override public void onActivityStopped(Activity a) {}
+                @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle state) {}
+                @Override public void onActivityDestroyed(Activity a) {}
+            });
+        }
 
         ExteraConfig.loadConfig();
         PluginsController.prepareNativeRuntimeEarly();

@@ -1,6 +1,8 @@
 
 package org.telegram.ui.Cells;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -62,7 +64,7 @@ public class DrawerUserCell extends FrameLayout implements NotificationCenter.No
         textView.setPadding(0, dp(4), 0, dp(4));
         textView.setTextColor(Theme.getColor(Theme.key_chats_menuItemText));
         textView.setTextSize(15);
-        textView.setTypeface(AndroidUtilities.bold());
+        textView.setTypeface(KiraFonts.titleBold());
         textView.setMaxLines(1);
         textView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         textView.setEllipsizeByGradient(24);

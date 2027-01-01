@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.messenger.kgram.KiraFonts;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -1777,6 +1779,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             super.show();
         }
         setShowing(true);
+        if (attachedFragment == null && getWindow() != null) KiraFonts.watchTextViews(getWindow().getDecorView());
+        else KiraFonts.applyTextViews(containerView);
         if (focusable) {
             getWindow().setSoftInputMode(focusableSoftInputMode);
         }
