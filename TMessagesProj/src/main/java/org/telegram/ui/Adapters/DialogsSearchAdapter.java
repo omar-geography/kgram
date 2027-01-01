@@ -286,6 +286,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
+        long dialogId = obj instanceof TLRPC.User ? ((TLRPC.User) obj).id : obj instanceof TLRPC.Chat ? -((TLRPC.Chat) obj).id : 0;
+        if (dialogId != 0 && !org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, dialogId)) {
+            return false;
+        }
         if (dialogsType != DialogsActivity.DIALOGS_TYPE_START_ATTACH_BOT) {
             return true;
         }
@@ -632,6 +636,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                                 continue;
                             }
                             MessageObject msg = messageObjects.get(a);
+                            if (!org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, did)) {
+                                continue;
+                            }
                             if (!searchForumResultMessages.isEmpty()) {
                                 boolean foundDuplicate = false;
                                 for (int i = 0; i < searchForumResultMessages.size(); ++i) {
@@ -2349,6 +2356,24 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
 
     public int getCurrentItemCount() {
         return currentItemCount;
+    }
+
+    public void onHiddenChatsChanged() {
+        if (!org.telegram.messenger.TelegyouHiddenChats.isUnlocked(currentAccount)) {
+            searchResultMessages.removeIf(message -> message != null && !org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, message.getDialogId()));
+            searchForumResultMessages.removeIf(message -> message != null && !org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, message.getDialogId()));
+            searchResult.removeIf(this::isHiddenSearchObject);
+            if (searchAdapterHelper != null) {
+                searchAdapterHelper.clear();
+            }
+        }
+        filterRecent(lastSearchText);
+        notifyDataSetChanged();
+    }
+
+    private boolean isHiddenSearchObject(Object object) {
+        long dialogId = object instanceof TLRPC.User ? ((TLRPC.User) object).id : object instanceof TLRPC.Chat ? -((TLRPC.Chat) object).id : 0;
+        return dialogId != 0 && !org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, dialogId);
     }
 
     public void filterRecent(String query) {

@@ -1645,6 +1645,11 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                 itemInternals.add(new ItemInternal(VIEW_TYPE_HEADER_3, name));
                 for (int k = 0; k < array.size(); k++) {
                     MessagesController.CommunityPeerDialog peer = array.get(k);
+                    long dialogId = peer.dialog != null ? peer.dialog.id : peer.chat != null ? -peer.chat.id : peer.user != null ? peer.user.id : 0;
+                    if (dialogId != 0 && !org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, dialogId)) {
+                        dialogsCount--;
+                        continue;
+                    }
                     if (peer.dialog != null) {
                         itemInternals.add(new ItemInternal(VIEW_TYPE_DIALOG, peer.dialog));
                     } else if (peer.chat != null) {
@@ -1675,6 +1680,15 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             array = parentFragment.getDialogsArray(currentAccount, dialogsType, folderId, dialogsListFrozen);
             if (array == null) {
                 array = new ArrayList<>();
+            }
+        }
+
+        if (!org.telegram.messenger.TelegyouHiddenChats.isUnlocked(currentAccount)) {
+            array = new ArrayList<>(array);
+            for (int i = array.size() - 1; i >= 0; i--) {
+                if (!org.telegram.messenger.TelegyouHiddenChats.isDialogVisible(currentAccount, array.get(i).id)) {
+                    array.remove(i);
+                }
             }
         }
 
@@ -1874,6 +1888,11 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                 }
             }
         }
+    }
+
+    public void refreshHiddenChats() {
+        updateItemList();
+        notifyDataSetChanged();
     }
 
     public int getItemHeight(int position) {

@@ -753,6 +753,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int hide_chats = 112;
+    private final static int unhide_chats = 113;
 
     private final static int select_all = 1000;
 
@@ -4158,6 +4160,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         undoView.showWithAction(did, UndoView.ACTION_REMOVED_FROM_FOLDER, neverShow.size(), filter, null, null);
                     }
                     hideActionMode(false);
+                } else if (id == hide_chats || id == unhide_chats) {
+                    boolean hide = id == hide_chats;
+                    for (Long dialogId : new ArrayList<>(selectedDialogs)) {
+                        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialogId);
+                        if (dialog != null && !(dialog instanceof TLRPC.TL_dialogFolder)) {
+                            org.telegram.messenger.TelegyouHiddenChats.setHidden(currentAccount, dialogId, hide);
+                        }
+                    }
+                    if (hide) {
+                        org.telegram.messenger.TelegyouHiddenChats.lock(currentAccount);
+                    }
+                    refreshHiddenChatLists();
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+                    hideActionMode(true);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
                 } else if (id == select_all) {
@@ -4924,6 +4940,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 openWriteContacts();
             }
+        });
+        floatingButton3.setOnLongClickListener(v -> {
+            if (onlySelect || initialDialogsType != DIALOGS_TYPE_DEFAULT || folderId != 0 || communityId != 0 || isArchive()) {
+                return false;
+            }
+            TelegyouHiddenChatUi.showUnlock(this, currentAccount, this::refreshHiddenChatLists);
+            return true;
         });
 
         if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
@@ -6988,6 +7011,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
+        if (!onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0 && communityId == 0 && !isArchive()) {
+            otherItem.addSubItem(hide_chats, R.drawable.msg_permissions, LocaleController.getString(R.string.HideChat));
+            otherItem.addSubItem(unhide_chats, R.drawable.msg_permissions, LocaleController.getString(R.string.UnhideChat));
+        }
         otherItem.addSubItem(select_all, R.drawable.ic_select_between, LocaleController.getString(R.string.SelectAll));
 
         muteItem.setOnLongClickListener(e -> {
@@ -7318,6 +7345,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         listViews.moved();
     }
 
+    private void refreshHiddenChatLists() {
+        if (viewPages != null) {
+            for (ViewPage page : viewPages) {
+                if (page.dialogsAdapter != null) {
+                    page.dialogsAdapter.refreshHiddenChats();
+                }
+            }
+        }
+        if (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null) {
+            searchViewPager.dialogsSearchAdapter.onHiddenChatsChanged();
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -7335,8 +7375,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (viewPages != null) {
             for (int a = 0; a < viewPages.length; a++) {
-                viewPages[a].dialogsAdapter.notifyDataSetChanged();
+                viewPages[a].dialogsAdapter.refreshHiddenChats();
             }
+        }
+        if (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null) {
+            searchViewPager.dialogsSearchAdapter.onHiddenChatsChanged();
         }
         if (resortAfterTopicsPending) {
             resortAfterTopicsPending = false;

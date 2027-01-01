@@ -86,6 +86,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private int translatorRow;
     private int chatRow;
     private int pluginsRow;
+    private int hiddenChatsRow;
     private int passcodeRow;
     private int experimentRow;
     private int categoriesEndRow;
@@ -108,6 +109,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         } else {
             pluginsRow = -1;
         }
+        hiddenChatsRow = addRow();
         if (!PasscodeHelper.isSettingsHidden()) {
             passcodeRow = addRow();
         } else {
@@ -395,6 +397,8 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new NekoAyuMomentsSettingsActivity());
         } else if (position == pluginsRow) {
             presentFragment(new PluginsActivity());
+        } else if (position == hiddenChatsRow) {
+            presentFragment(new NekoHiddenChatsSettingsActivity());
         } else if (position == passcodeRow) {
             presentFragment(new NekoPasscodeSettingsActivity());
         } else if (position == experimentRow) {
@@ -441,6 +445,8 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                         textCell.setTextAndIcon(getString(R.string.TranslatorSettings), R.drawable.ic_translate, true);
                     } else if (position == pluginsRow) {
                         textCell.setTextAndIcon(getString(R.string.Plugins), R.drawable.msg_plugins, true);
+                    } else if (position == hiddenChatsRow) {
+                        textCell.setTextAndIcon(getString(R.string.HiddenChats), R.drawable.msg_permissions, true);
                     } else if (position == passcodeRow) {
                         textCell.setTextAndIcon(getString(R.string.PasscodeNeko), R.drawable.msg_permissions, true);
                     } else if (position == experimentRow) {
@@ -460,7 +466,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         public int getItemViewType(int position) {
             if (position == categoriesEndRow || position == cloudSyncEndRow) {
                 return TYPE_SHADOW;
-            } else if (position == chatRow || position == generalRow || position == appearanceRow || position == ayuMomentsRow || position == pluginsRow || position == passcodeRow || position == experimentRow || position == cloudSyncRow || position == translatorRow || position == aboutRow) {
+            } else if (position == chatRow || position == generalRow || position == appearanceRow || position == ayuMomentsRow || position == pluginsRow || position == hiddenChatsRow || position == passcodeRow || position == experimentRow || position == cloudSyncRow || position == translatorRow || position == aboutRow) {
                 return TYPE_TEXT;
             }
             return TYPE_SHADOW;

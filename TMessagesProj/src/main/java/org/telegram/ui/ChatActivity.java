@@ -33719,6 +33719,11 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (org.telegram.messenger.TelegyouHiddenChats.isHidden(currentAccount, dialog_id)
+                && !org.telegram.messenger.TelegyouHiddenChats.isUnlocked(currentAccount)) {
+            finishFragment();
+            return;
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         syncRecentDialogsSidebar(false);
