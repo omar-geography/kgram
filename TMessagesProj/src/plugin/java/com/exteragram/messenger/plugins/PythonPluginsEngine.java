@@ -202,7 +202,18 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
 
     @Override
     public boolean isPlugin(File file) {
-        return file != null && file.getName().toLowerCase().endsWith(PluginsConstants.PLUGINS_EXT);
+        if (file == null) {
+            return false;
+        }
+        String name = file.getName().toLowerCase(java.util.Locale.ROOT);
+        return name.endsWith(PluginsConstants.PLUGINS_EXT)
+                || name.endsWith(".py")
+                || name.endsWith(".elyx")
+                || name.endsWith(".eaf")
+                || name.endsWith(".zip")
+                || name.endsWith(".plugin.txt")
+                || name.endsWith(".extera")
+                || name.endsWith(".plg");
     }
 
     @Override
@@ -1664,10 +1675,23 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             String pluginId = pluginMetadata.get("id");
             String pluginName = pluginMetadata.get("name");
             if (TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(pluginName)) {
+                String baseName = new File(filePath).getName()
+                        .replaceFirst("(?i)\\.(plugin\\.txt|plugin|py|elyx|eaf|zip|extera|plg)$", "");
+                if (TextUtils.isEmpty(pluginId) && !TextUtils.isEmpty(pluginName)) {
+                    pluginId = sanitizePluginId(pluginName, baseName);
+                } else if (TextUtils.isEmpty(pluginName) && !TextUtils.isEmpty(pluginId)) {
+                    pluginName = pluginId;
+                }
+            }
+            if (TextUtils.isEmpty(pluginId) || TextUtils.isEmpty(pluginName)) {
                 return new PluginsController.PluginValidationResult(null, "Plugin metadata must contain non-empty '__id__' and '__name__'.");
             }
             if (!pluginId.matches("^[a-zA-Z][a-zA-Z0-9_-]{1,31}$")) {
-                return new PluginsController.PluginValidationResult(null, "Plugin '__id__' must be 2-32 characters long, start with a letter, and contain only latin letters, numbers, dashes and underscores.");
+                String sanitized = sanitizePluginId(pluginId, pluginName);
+                if (!sanitized.matches("^[a-zA-Z][a-zA-Z0-9_-]{1,31}$")) {
+                    return new PluginsController.PluginValidationResult(null, "Plugin '__id__' must be 2-32 characters long, start with a letter, and contain only latin letters, numbers, dashes and underscores.");
+                }
+                pluginId = sanitized;
             }
             String appVersion = pluginMetadata.get("app_version");
             String minVersion = pluginMetadata.get("min_version");
@@ -2060,6 +2084,127 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         return null;
     }
 
+    private static String sanitizePluginId(String primary, String fallback) {
+        String candidate = !TextUtils.isEmpty(primary) ? primary : fallback;
+        if (TextUtils.isEmpty(candidate)) {
+            return "";
+        }
+        String cleaned = candidate.trim().replaceAll("[^a-zA-Z0-9_-]", "_").replaceAll("_+", "_");
+        if (cleaned.isEmpty()) {
+            return "plugin_x";
+        }
+        if (!Character.isLetter(cleaned.charAt(0))) {
+            cleaned = "p_" + cleaned;
+        }
+        if (cleaned.length() < 2) {
+            cleaned = cleaned + "_p";
+        }
+        if (cleaned.length() > 32) {
+            cleaned = cleaned.substring(0, 32);
+        }
+        return cleaned;
+    }
+
+    private static boolean isZipFile(File file) {
+        try (FileInputStream fis = new FileInputStream(file)) {
+            byte[] header = new byte[4];
+            return fis.read(header) == 4 && header[0] == 0x50 && header[1] == 0x4B
+                    && (header[2] == 0x03 || header[2] == 0x05 || header[2] == 0x07);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void parseMetadataFromText(String raw, Map<String, String> out) {
+        if (TextUtils.isEmpty(raw)) {
+            return;
+        }
+        if (raw.charAt(0) == '\uFEFF') {
+            raw = raw.substring(1);
+        }
+        String[] keys = {"id", "name", "description", "author", "version", "icon", "min_version", "app_version", "sdk_version"};
+        for (String key : keys) {
+            if (!TextUtils.isEmpty(out.get(key))) {
+                continue;
+            }
+            java.util.regex.Pattern dunder = java.util.regex.Pattern.compile(
+                    "(?m)^\\s*__" + key + "__\\s*(?::[^=\\n]+)?=\\s*(?:\"([^\"]*)\"|'([^']*)'|([0-9]+))");
+            java.util.regex.Matcher m = dunder.matcher(raw);
+            if (m.find()) {
+                String v = m.group(1) != null ? m.group(1) : (m.group(2) != null ? m.group(2) : m.group(3));
+                if (!TextUtils.isEmpty(v)) {
+                    out.put(key, v.trim());
+                }
+            }
+        }
+        for (String key : new String[]{"id", "name", "version", "author", "description"}) {
+            if (!TextUtils.isEmpty(out.get(key))) {
+                continue;
+            }
+            java.util.regex.Pattern plain = java.util.regex.Pattern.compile(
+                    "(?m)^[ \\t]{2,}" + key + "\\s*(?::[^=\\n]+)?=\\s*(?:\"([^\"]*)\"|'([^']*)')");
+            java.util.regex.Matcher m = plain.matcher(raw);
+            if (m.find()) {
+                String v = m.group(1) != null ? m.group(1) : m.group(2);
+                if (!TextUtils.isEmpty(v)) {
+                    out.put(key, v.trim());
+                }
+            }
+        }
+    }
+
+    private static void parseMetadataFromZip(File file, Map<String, String> out) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            String mainCandidate = null;
+            while (entries.hasMoreElements()) {
+                java.util.zip.ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                String lower = entry.getName().toLowerCase(java.util.Locale.ROOT);
+                if (lower.endsWith("metainfo.json") || lower.endsWith("manifest.json") || lower.endsWith("plugin.json")) {
+                    try (java.io.InputStream is = zip.getInputStream(entry)) {
+                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int r;
+                        while ((r = is.read(buf)) > 0 && bos.size() < 256 * 1024) {
+                            bos.write(buf, 0, r);
+                        }
+                        org.json.JSONObject json = new org.json.JSONObject(bos.toString("UTF-8").replace("\uFEFF", ""));
+                        for (String key : new String[]{"id", "name", "description", "author", "version", "icon"}) {
+                            String val = json.optString(key, json.optString("__" + key + "__", ""));
+                            if (!TextUtils.isEmpty(val) && TextUtils.isEmpty(out.get(key))) {
+                                out.put(key, val.trim());
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                } else if (lower.endsWith("main.py") || lower.endsWith("main.plugin")) {
+                    mainCandidate = entry.getName();
+                } else if (mainCandidate == null && (lower.endsWith(".py") || lower.endsWith(".plugin"))) {
+                    mainCandidate = entry.getName();
+                }
+            }
+            if ((TextUtils.isEmpty(out.get("id")) || TextUtils.isEmpty(out.get("name"))) && mainCandidate != null) {
+                java.util.zip.ZipEntry entry = zip.getEntry(mainCandidate);
+                if (entry != null) {
+                    try (java.io.InputStream is = zip.getInputStream(entry)) {
+                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int r;
+                        while ((r = is.read(buf)) > 0 && bos.size() < 256 * 1024) {
+                            bos.write(buf, 0, r);
+                        }
+                        parseMetadataFromText(bos.toString("UTF-8"), out);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e("Failed to inspect archive plugin metadata: " + file.getAbsolutePath(), t);
+        }
+    }
+
     public Map<String, String> parsePluginMetadata(String filePath) {
         HashMap<String, String> result = new HashMap<>();
         if (filePath == null) {
@@ -2069,24 +2214,39 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         if (!file.exists() || !file.isFile()) {
             return result;
         }
-        if (getPython() == null) {
-            FileLog.e("Python engine not initialized, cannot parse metadata for " + filePath);
+        if (isZipFile(file)) {
+            parseMetadataFromZip(file, result);
             return result;
         }
-        try {
-            PyObject metadata = getPython().getModule("extera_utils.metadata_parser").callAttr("get_metadata", filePath);
-            if (metadata != null) {
-                for (Map.Entry<PyObject, PyObject> entry : metadata.asMap().entrySet()) {
-                    PyObject value = entry.getValue();
-                    // Python None represents an absent metadata value.
-                    if (value != null) {
-                        result.put(entry.getKey().toString(), value.toString());
+        if (getPython() != null) {
+            try {
+                PyObject metadata = getPython().getModule("extera_utils.metadata_parser").callAttr("get_metadata", filePath);
+                if (metadata != null) {
+                    for (Map.Entry<PyObject, PyObject> entry : metadata.asMap().entrySet()) {
+                        PyObject value = entry.getValue();
+                        // Python None represents an absent metadata value.
+                        if (value != null) {
+                            result.put(entry.getKey().toString(), value.toString());
+                        }
                     }
                 }
+            } catch (Throwable e) {
+                FileLog.e("Python metadata parser failed for " + filePath + ", trying fallback: " + e.getMessage());
             }
-        } catch (PyException e) {
-            FileLog.e("Failed to parse metadata from " + filePath + ". Error: " + e.getMessage(), e);
-            throw e;
+        } else {
+            FileLog.e("Python engine not initialized, trying fallback metadata parser for " + filePath);
+        }
+        if (TextUtils.isEmpty(result.get("id")) || TextUtils.isEmpty(result.get("name"))) {
+            try (FileInputStream fis = new FileInputStream(file)) {
+                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int r;
+                while ((r = fis.read(buf)) > 0 && bos.size() < 256 * 1024) {
+                    bos.write(buf, 0, r);
+                }
+                parseMetadataFromText(bos.toString("UTF-8"), result);
+            } catch (Throwable ignored) {
+            }
         }
         return result;
     }
