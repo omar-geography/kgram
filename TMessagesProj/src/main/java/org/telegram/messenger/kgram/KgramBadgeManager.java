@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Movie;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
@@ -16,6 +17,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
@@ -38,6 +41,7 @@ import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.SvgHelper;
@@ -77,10 +81,12 @@ public final class KgramBadgeManager {
 
     private static volatile Map<Long, String> users = new HashMap<>();
     private static volatile Map<String, String> channels = new HashMap<>();
+    private static volatile Map<Long, String> channelIds = new HashMap<>();
     private static volatile Map<String, String> bots = new HashMap<>();
     private static volatile Map<String, String> icons = defaultIcons();
     private static volatile Map<String, String> labels = defaultLabels();
     private static volatile Map<String, String> images = new HashMap<>();
+    private static volatile Map<String, String> gifImages = new HashMap<>();
     private static volatile Map<String, String> svgImages = new HashMap<>();
     private static volatile Map<String, String> infos = new HashMap<>();
     private static volatile Map<String, Integer> colors = new HashMap<>();
@@ -91,8 +97,11 @@ public final class KgramBadgeManager {
     private static final Map<Long, String> chatBadges = new HashMap<>();
     private static final Map<String, Bitmap> bitmaps = new HashMap<>();
     private static final Map<String, Bitmap> sheets = new HashMap<>();
+    private static final Map<String, Movie> movies = new HashMap<>();
 
     public static volatile boolean animating = false;
+    private static final Handler animationHandler = new Handler(Looper.getMainLooper());
+    private static volatile boolean animationTickerScheduled = false;
     private static volatile long lastFetch = 0L;
     private static volatile boolean loading = false;
     private static volatile boolean cacheLoaded = false;
@@ -134,6 +143,10 @@ public final class KgramBadgeManager {
 
     private static File svgFile(String name) {
         return new File(ApplicationLoader.applicationContext.getFilesDir(), "kgram_badge_" + name + ".svg");
+    }
+
+    private static File gifFile(String name) {
+        return new File(ApplicationLoader.applicationContext.getFilesDir(), "kgram_badge_" + name + ".gif");
     }
 
     private static File animFile(String name) {
@@ -190,6 +203,7 @@ public final class KgramBadgeManager {
             Map<String, String> newIcons = defaultIcons();
             Map<String, String> newLabels = defaultLabels();
             Map<String, String> newImages = new HashMap<>();
+            Map<String, String> newGifImages = new HashMap<>();
             Map<String, String> newSvgImages = new HashMap<>();
             Map<String, String> newInfos = new HashMap<>();
             Map<String, Integer> newColors = new HashMap<>();
@@ -210,7 +224,15 @@ public final class KgramBadgeManager {
                     newLabels.put(k, o.optString("label", k));
                     String img = o.optString("image", "").trim();
                     if (!img.isEmpty()) {
-                        newImages.put(k, img);
+                        if (isGifPath(img)) {
+                            newGifImages.put(k, img);
+                        } else {
+                            newImages.put(k, img);
+                        }
+                    }
+                    String gif = o.optString("gif", "").trim();
+                    if (!gif.isEmpty()) {
+                        newGifImages.put(k, gif);
                     }
                     String svg = o.optString("svg", "").trim();
                     if (!svg.isEmpty()) {
@@ -253,6 +275,7 @@ public final class KgramBadgeManager {
             }
 
             Map<String, String> newChannels = new HashMap<>();
+            Map<Long, String> newChannelIds = new HashMap<>();
             JSONObject chObj = root.optJSONObject("channels");
             if (chObj != null) {
                 Iterator<String> it2 = chObj.keys();
@@ -260,7 +283,19 @@ public final class KgramBadgeManager {
                     String k2 = it2.next();
                     String badge = pickByPriority(chObj.opt(k2), newPriorities);
                     if (badge != null) {
-                        newChannels.put(k2.trim().toLowerCase(Locale.ROOT), badge);
+                        String channelKey = k2.trim();
+                        if (channelKey.startsWith("@")) {
+                            channelKey = channelKey.substring(1);
+                        }
+                        newChannels.put(channelKey.toLowerCase(Locale.ROOT), badge);
+                        try {
+                            String rawId = channelKey.startsWith("-100") ? channelKey.substring(4) : channelKey;
+                            long channelId = Long.parseLong(rawId);
+                            if (channelId != 0) {
+                                newChannelIds.put(Math.abs(channelId), badge);
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
                     }
                 }
             }
@@ -281,6 +316,7 @@ public final class KgramBadgeManager {
             icons = newIcons;
             labels = newLabels;
             images = newImages;
+            gifImages = newGifImages;
             svgImages = newSvgImages;
             infos = newInfos;
             colors = newColors;
@@ -289,7 +325,17 @@ public final class KgramBadgeManager {
             animFps = newFps;
             users = newUsers;
             channels = newChannels;
+            channelIds = newChannelIds;
             bots = newBots;
+            synchronized (chatBadges) {
+                chatBadges.clear();
+            }
+            synchronized (bitmaps) {
+                bitmaps.clear();
+            }
+            synchronized (movies) {
+                movies.clear();
+            }
         } catch (Throwable t) {
             FileLog.e(t);
         }
@@ -304,6 +350,12 @@ public final class KgramBadgeManager {
             return trimmed;
         }
         return BASE_URL + trimmed;
+    }
+
+    private static boolean isGifPath(String path) {
+        int query = path.indexOf('?');
+        String cleanPath = query >= 0 ? path.substring(0, query) : path;
+        return cleanPath.toLowerCase(Locale.ROOT).endsWith(".gif");
     }
 
     private static boolean download(String urlStr, File dest) {
@@ -371,6 +423,16 @@ public final class KgramBadgeManager {
                             }
                         }
                     }
+                    for (Map.Entry<String, String> ge : gifImages.entrySet()) {
+                        if (download(resolveAssetUrl(ge.getValue()), gifFile(ge.getKey()))) {
+                            synchronized (movies) {
+                                movies.remove(ge.getKey());
+                            }
+                            synchronized (bitmaps) {
+                                bitmaps.remove(ge.getKey());
+                            }
+                        }
+                    }
                     for (Map.Entry<String, String> e : svgImages.entrySet()) {
                         if (download(resolveAssetUrl(e.getValue()), svgFile(e.getKey()))) {
                             synchronized (bitmaps) {
@@ -385,6 +447,8 @@ public final class KgramBadgeManager {
                             }
                         }
                     }
+                    notifyBadgesChanged();
+                    startAnimationTicker();
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -397,6 +461,76 @@ public final class KgramBadgeManager {
         }, "kgram-badges").start();
     }
 
+    private static boolean hasDownloadedAnimationAssets() {
+        for (String badge : gifImages.keySet()) {
+            if (gifFile(badge).exists()) {
+                return true;
+            }
+        }
+        for (String badge : animFiles.keySet()) {
+            if (animFile(badge).exists()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void notifyBadgesChanged() {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                int mask = MessagesController.UPDATE_MASK_NAME
+                        | MessagesController.UPDATE_MASK_CHAT_NAME
+                        | MessagesController.UPDATE_MASK_CHAT;
+                NotificationCenter.getInstance(UserConfig.selectedAccount)
+                        .postNotificationName(NotificationCenter.updateInterfaces, mask);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        });
+    }
+
+    private static final Runnable animationTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (!hasDownloadedAnimationAssets()) {
+                animationTickerScheduled = false;
+                animating = false;
+                return;
+            }
+            animating = true;
+            long delay = 1000L;
+            if (!ApplicationLoader.mainInterfacePaused) {
+                try {
+                    int mask = MessagesController.UPDATE_MASK_NAME
+                            | MessagesController.UPDATE_MASK_CHAT_NAME
+                            | MessagesController.UPDATE_MASK_CHAT;
+                    NotificationCenter.getInstance(UserConfig.selectedAccount)
+                            .postNotificationName(NotificationCenter.updateInterfaces, mask);
+                } catch (Throwable t) {
+                    FileLog.e(t);
+                }
+                delay = 120L;
+            }
+            animationHandler.postDelayed(this, delay);
+        }
+    };
+
+    private static void startAnimationTicker() {
+        AndroidUtilities.runOnUIThread(() -> {
+            if (!hasDownloadedAnimationAssets()) {
+                animationHandler.removeCallbacks(animationTicker);
+                animationTickerScheduled = false;
+                animating = false;
+                return;
+            }
+            animating = true;
+            if (!animationTickerScheduled) {
+                animationTickerScheduled = true;
+                animationHandler.post(animationTicker);
+            }
+        });
+    }
+
     private static synchronized void ensureLoaded() {
         if (ApplicationLoader.applicationContext == null) {
             return;
@@ -407,6 +541,7 @@ public final class KgramBadgeManager {
                 String saved = prefs().getString("json", null);
                 if (saved != null) {
                     parse(saved);
+                    startAnimationTicker();
                 }
             } catch (Throwable ignored) {
             }
@@ -475,7 +610,7 @@ public final class KgramBadgeManager {
     }
 
     private static boolean hasAsset(String badge) {
-        return images.containsKey(badge) || svgImages.containsKey(badge);
+        return images.containsKey(badge) || gifImages.containsKey(badge) || svgImages.containsKey(badge);
     }
 
     private static boolean looksLikeSvg(File f) {
@@ -529,7 +664,47 @@ public final class KgramBadgeManager {
                 FileLog.e(t);
             }
         }
+        Movie movie = movieOf(name);
+        if (movie != null) {
+            int width = movie.width();
+            int height = movie.height();
+            if (width > 0 && height > 0) {
+                Bitmap frame = Bitmap.createBitmap(BADGE_BITMAP_SIZE, BADGE_BITMAP_SIZE, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(frame);
+                float scale = Math.min((float) BADGE_BITMAP_SIZE / width, (float) BADGE_BITMAP_SIZE / height);
+                canvas.scale(scale, scale);
+                movie.setTime(0);
+                movie.draw(canvas, (BADGE_BITMAP_SIZE / scale - width) / 2f, (BADGE_BITMAP_SIZE / scale - height) / 2f);
+                return frame;
+            }
+        }
         return null;
+    }
+
+    private static Movie movieOf(String name) {
+        if (!gifImages.containsKey(name)) {
+            return null;
+        }
+        synchronized (movies) {
+            Movie cached = movies.get(name);
+            if (cached != null) {
+                return cached;
+            }
+            File file = gifFile(name);
+            if (!file.exists()) {
+                return null;
+            }
+            try (InputStream in = new FileInputStream(file)) {
+                Movie decoded = Movie.decodeStream(in);
+                if (decoded != null) {
+                    movies.put(name, decoded);
+                }
+                return decoded;
+            } catch (Throwable t) {
+                FileLog.e(t);
+                return null;
+            }
+        }
     }
 
     private static Bitmap normalizeBadge(Bitmap src) {
@@ -646,10 +821,16 @@ public final class KgramBadgeManager {
         try {
             ensureLoaded();
             String un = ChatObject.getPublicUsername(chat);
-            if (un == null || un.isEmpty()) {
-                return title;
+            String badge = null;
+            if (un != null && !un.isEmpty()) {
+                if (un.startsWith("@")) {
+                    un = un.substring(1);
+                }
+                badge = channels.get(un.toLowerCase(Locale.ROOT));
             }
-            String badge = channels.get(un.toLowerCase(Locale.ROOT));
+            if (badge == null) {
+                badge = channelIds.get(Math.abs(chat.id));
+            }
             if (badge == null) {
                 return title;
             }
@@ -673,7 +854,7 @@ public final class KgramBadgeManager {
             return cs;
         }
         try {
-            if (images.isEmpty() && svgImages.isEmpty()) {
+            if (images.isEmpty() && gifImages.isEmpty() && svgImages.isEmpty()) {
                 return stripMark(cs);
             }
             Spannable sp = cs instanceof Spannable ? (Spannable) cs : new SpannableStringBuilder(cs);
@@ -935,7 +1116,8 @@ public final class KgramBadgeManager {
     public static boolean isAnimated(long id) {
         try {
             String b = badgeOf(id);
-            return b != null && animFiles.containsKey(b) && sheetOf(b) != null;
+            return b != null && ((gifImages.containsKey(b) && gifFile(b).exists())
+                    || (animFiles.containsKey(b) && sheetOf(b) != null));
         } catch (Throwable t) {
             return false;
         }
@@ -943,6 +1125,10 @@ public final class KgramBadgeManager {
 
     private static Drawable makeDrawable(String name, Bitmap staticBmp) {
         try {
+            Movie movie = movieOf(name);
+            if (movie != null) {
+                return new GifDrawable(movie);
+            }
             if (animFiles.containsKey(name)) {
                 Bitmap sheet = sheetOf(name);
                 if (sheet != null) {
@@ -953,6 +1139,48 @@ public final class KgramBadgeManager {
         } catch (Throwable ignored) {
         }
         return new BitmapDrawable(ApplicationLoader.applicationContext.getResources(), staticBmp);
+    }
+
+    private static final class GifDrawable extends Drawable {
+        private final Movie movie;
+        private final long startedAt = SystemClock.uptimeMillis();
+
+        GifDrawable(Movie movie) {
+            this.movie = movie;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            int width = movie.width();
+            int height = movie.height();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            int duration = Math.max(1, movie.duration());
+            movie.setTime((int) ((SystemClock.uptimeMillis() - startedAt) % duration));
+            Rect bounds = getBounds();
+            float scale = Math.min((float) bounds.width() / width, (float) bounds.height() / height);
+            float left = bounds.left + (bounds.width() - width * scale) / 2f;
+            float top = bounds.top + (bounds.height() - height * scale) / 2f;
+            canvas.save();
+            canvas.translate(left, top);
+            canvas.scale(scale, scale);
+            movie.draw(canvas, 0, 0);
+            canvas.restore();
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     private static final class SheetDrawable extends Drawable {

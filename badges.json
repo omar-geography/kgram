@@ -47,8 +47,9 @@
     "5796573266": "developer"
   },
   "channels": {
-  "1375248316": "official"
-},
+    "1375248316": "official",
+    "kr_kr1": "official"
+  },
   "bots": {
     "telegyouserverconnectionbot": "official"
   }
