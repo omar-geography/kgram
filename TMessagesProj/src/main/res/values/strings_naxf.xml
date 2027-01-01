@@ -375,4 +375,16 @@
     <string name="SendPremiumEmojisSticker">Send as Sticker</string>
     <string name="SendPremiumEmojisLocal">Send as Local Emoji</string>
     <string name="LocalPremiumEmojiHint">You do not have a **Telegram Premium** subscription, so only users on **compatible clients** will be able to see this emoji.</string>
+
+    <!-- KiraGram custom fonts -->
+    <string name="KiraFonts">Fonts</string>
+    <string name="KiraFontTitles">Names and titles</string>
+    <string name="KiraFontBody">Messages and app text</string>
+    <string name="KiraFontDefault">Default</string>
+    <string name="KiraFontChooseFile">Choose a TTF or OTF file</string>
+    <string name="KiraFontSample">مرحباً بك — Hello, KiraGram!</string>
+    <string name="KiraFontApply">Apply font</string>
+    <string name="KiraFontRestartInfo">Font saved. Restart the app to apply your changes. The other font setting is unchanged.</string>
+    <string name="KiraFontRestart">Restart now</string>
+    <string name="KiraFontInvalid">Could not read the TTF/OTF font (maximum 20 MB).</string>
 </resources>

@@ -82,7 +82,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
     private int generalRow;
     private int appearanceRow;
-    private int fontsRow;
     private int ayuMomentsRow;
     private int translatorRow;
     private int chatRow;
@@ -101,7 +100,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         generalRow = addRow();
         appearanceRow = addRow();
-        fontsRow = addRow();
         ayuMomentsRow = addRow();
         translatorRow = addRow();
         chatRow = addRow();
@@ -391,8 +389,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new NekoChatSettingsActivity());
         } else if (position == generalRow) {
             presentFragment(new NekoGeneralSettingsActivity());
-        } else if (position == fontsRow) {
-            presentFragment(new KiraFontSettingsActivity());
         } else if (position == appearanceRow) {
             presentFragment(new NekoAppearanceSettingsActivity());
         } else if (position == ayuMomentsRow) {
@@ -437,8 +433,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                         textCell.setTextAndIcon(getString(R.string.Chat), R.drawable.msg_discussion, true);
                     } else if (position == generalRow) {
                         textCell.setTextAndIcon(getString(R.string.General), R.drawable.msg_media, true);
-                    } else if (position == fontsRow) {
-                        textCell.setTextAndIcon(getString(R.string.KiraFonts), R.drawable.msg_theme, true);
                     } else if (position == appearanceRow) {
                         textCell.setTextAndIcon(getString(R.string.Appearance), R.drawable.msg_theme, true);
                     } else if (position == ayuMomentsRow) {
@@ -466,7 +460,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         public int getItemViewType(int position) {
             if (position == categoriesEndRow || position == cloudSyncEndRow) {
                 return TYPE_SHADOW;
-            } else if (position == chatRow || position == generalRow || position == appearanceRow || position == fontsRow || position == ayuMomentsRow || position == pluginsRow || position == passcodeRow || position == experimentRow || position == cloudSyncRow || position == translatorRow || position == aboutRow) {
+            } else if (position == chatRow || position == generalRow || position == appearanceRow || position == ayuMomentsRow || position == pluginsRow || position == passcodeRow || position == experimentRow || position == cloudSyncRow || position == translatorRow || position == aboutRow) {
                 return TYPE_TEXT;
             }
             return TYPE_SHADOW;
