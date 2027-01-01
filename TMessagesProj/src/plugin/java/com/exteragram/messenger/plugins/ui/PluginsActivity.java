@@ -33,7 +33,6 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
-import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
@@ -256,7 +255,7 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
             UItem storeItem = UItem.asButton(
                     BUTTON_OPEN_STORE,
                     R.drawable.msg_channel,
-                    "متجر الإضافات"
+                    LocaleController.getString(R.string.ExteraPluginCatalog)
             );
             items.add(storeItem);
             UItem runtimeIssueItem = createRuntimeIssueItem();
@@ -299,12 +298,7 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
                 searchEmptyView.setText(LocaleController.getString(R.string.PluginsNotFound));
                 emptyView = searchEmptyView;
             } else {
-                emptyView = EmptyPluginsView.createChannelPrompt(context, currentAccount, getResourceProvider(), () -> {
-                    Activity activity = getParentActivity();
-                    if (activity != null) {
-                        Browser.openUrl(activity, PluginsConstants.TRUSTED_PLUGINS_URL);
-                    }
-                });
+                emptyView = EmptyPluginsView.createChannelPrompt(context, currentAccount, getResourceProvider(), () -> presentFragment(new ExteraPluginCatalogActivity(currentAccount)));
             }
             items.add(UItem.asFullscreenCustom(emptyView, AndroidUtilities.dp(72) + org.telegram.ui.ActionBar.ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight, true).setTransparent(true));
             return;
@@ -498,9 +492,7 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
         if (item != null && item.id == BUTTON_TOGGLE_ENGINE) {
             togglePluginsEngine(view, item);
         } else if (item != null && item.id == BUTTON_OPEN_STORE) {
-            if (getContext() != null) {
-                Browser.openUrl(getContext(), PluginsConstants.TRUSTED_PLUGINS_URL);
-            }
+            presentFragment(new ExteraPluginCatalogActivity(currentAccount));
         }
     }
 

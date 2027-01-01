@@ -227,7 +227,7 @@ public class PluginsInfoActivity extends BasePreferencesActivity implements Noti
                 Browser.openUrl(getParentActivity(), "https://plugins.exteragram.app/");
                 break;
             case ITEM_TRUSTED:
-                Browser.openUrl(getParentActivity(), PluginsConstants.TRUSTED_PLUGINS_URL);
+                presentFragment(new ExteraPluginCatalogActivity(currentAccount));
                 break;
             case ITEM_INSTALL_SMOKE_TEST:
                 installSmokeTestPlugin();

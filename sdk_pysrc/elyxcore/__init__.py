@@ -42,8 +42,11 @@ CallbackReturn = gen(Utilities.CallbackReturn, "run", True)
 
 def get_environment() -> dict[str, Any]:
     """Return assets, settings, strings and metadata for the calling plugin."""
-    from elyxcore import _importer
+    from elyxcore import _archive, _importer
 
+    environment = _archive.get_environment()
+    if environment is not None:
+        return environment
     _importer.setup()
     plugin = _importer.importer.get_caller_plugin()
     if plugin is None:
@@ -52,8 +55,11 @@ def get_environment() -> dict[str, Any]:
 
 def import_module(name: str, package: str | None = None):
     """Import a module relative to the calling plugin when it exists locally."""
-    from elyxcore import _importer
+    from elyxcore import _archive, _importer
 
+    module = _archive.import_module(name, package)
+    if module is not None:
+        return module
     _importer.setup()
     return _importer.importer.import_module(name, package)
 
