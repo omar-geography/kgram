@@ -88,9 +88,9 @@ public class NekoHiddenChatsSettingsActivity extends BaseFragment {
         }
         if (!TelegyouHiddenChatUi.canUseBiometric(getParentActivity())) {
             new AlertDialog.Builder(getParentActivity())
-                    .setTitle(R.string.HiddenChatsBiometricUnavailableTitle)
-                    .setMessage(R.string.HiddenChatsBiometricUnavailable)
-                    .setPositiveButton(R.string.OK, null)
+                    .setTitle(LocaleController.getString(R.string.HiddenChatsBiometricUnavailableTitle))
+                    .setMessage(LocaleController.getString(R.string.HiddenChatsBiometricUnavailable))
+                    .setPositiveButton(LocaleController.getString(R.string.OK), null)
                     .show();
             refresh();
             return;

@@ -121,16 +121,16 @@ public final class TelegyouHiddenChatUi {
         Context context = fragment.getParentActivity();
         EditText pin = newPinEditText(context, R.string.HiddenChatsPin);
         AlertDialog.Builder builder = new AlertDialog.Builder(context)
-                .setTitle(settingsFlow ? R.string.HiddenChatsVerifyTitle : R.string.HiddenChatsTitle)
-                .setMessage(settingsFlow ? R.string.HiddenChatsVerifyMessage : R.string.HiddenChatsEnterPin)
+                .setTitle(getString(settingsFlow ? R.string.HiddenChatsVerifyTitle : R.string.HiddenChatsTitle))
+                .setMessage(getString(settingsFlow ? R.string.HiddenChatsVerifyMessage : R.string.HiddenChatsEnterPin))
                 .setView(fieldLayout(context, pin))
-                .setPositiveButton(R.string.HiddenChatsUnlock, (dialog, which) -> { });
+                .setPositiveButton(getString(R.string.HiddenChatsUnlock), (dialog, which) -> { });
         String recoveryQuestion = TelegyouHiddenChats.getRecoveryQuestion(account);
         if (!TextUtils.isEmpty(recoveryQuestion)) {
-            builder.setNeutralButton(R.string.HiddenChatsForgotPin, (dialog, which) -> showRecoveryUnlock(fragment, account, success));
+            builder.setNeutralButton(getString(R.string.HiddenChatsForgotPin), (dialog, which) -> showRecoveryUnlock(fragment, account, success));
         }
         if (TelegyouHiddenChats.isBiometricEnabled(account) && canUseBiometric(context)) {
-            builder.setNegativeButton(R.string.HiddenChatsFingerprint, (dialog, which) -> authenticateBiometric(fragment, account, success));
+            builder.setNegativeButton(getString(R.string.HiddenChatsFingerprint), (dialog, which) -> authenticateBiometric(fragment, account, success));
         }
         AlertDialog dialog = builder.create();
         dialog.show();
@@ -159,30 +159,32 @@ public final class TelegyouHiddenChatUi {
         Context context = fragment.getParentActivity();
         EditText first = newPinEditText(context, R.string.HiddenChatsPin);
         EditText second = newPinEditText(context, R.string.HiddenChatsConfirmPin);
-        showForm(fragment, R.string.HiddenChatsSetupTitle, R.string.HiddenChatsSetupMessage,
-                new EditText[]{first, second}, R.string.HiddenChatsContinue, values -> {
+        showForm(fragment, getString(R.string.HiddenChatsSetupTitle), getString(R.string.HiddenChatsSetupMessage),
+                new EditText[]{first, second}, getString(R.string.HiddenChatsContinue), values -> {
                     if (!TelegyouHiddenChats.isValidPin(values[0])) {
                         toast(fragment, R.string.HiddenChatsInvalidPin);
-                        return;
+                        return false;
                     }
                     if (!values[0].equals(values[1])) {
                         toast(fragment, R.string.HiddenChatsPinMismatch);
-                        return;
+                        return false;
                     }
                     accepted.accept(values[0]);
+                    return true;
                 });
     }
 
     private static void showRecoveryFields(BaseFragment fragment, RecoveryConsumer accepted) {
         EditText question = newTextEditText(fragment.getParentActivity(), R.string.HiddenChatsRecoveryQuestion, false);
         EditText answer = newTextEditText(fragment.getParentActivity(), R.string.HiddenChatsRecoveryAnswer, true);
-        showForm(fragment, R.string.HiddenChatsRecoveryTitle, R.string.HiddenChatsRecoveryMessage,
-                new EditText[]{question, answer}, R.string.HiddenChatsSave, values -> {
+        showForm(fragment, getString(R.string.HiddenChatsRecoveryTitle), getString(R.string.HiddenChatsRecoveryMessage),
+                new EditText[]{question, answer}, getString(R.string.HiddenChatsSave), values -> {
                     if (TextUtils.isEmpty(values[0]) || TextUtils.isEmpty(values[1])) {
                         toast(fragment, R.string.HiddenChatsRecoveryRequired);
-                        return;
+                        return false;
                     }
                     accepted.accept(values[0], values[1]);
+                    return true;
                 });
     }
 
@@ -193,7 +195,7 @@ public final class TelegyouHiddenChatUi {
             return;
         }
         EditText answer = newTextEditText(fragment.getParentActivity(), R.string.HiddenChatsRecoveryAnswer, true);
-        showForm(fragment, R.string.HiddenChatsRecoveryTitle, question, new EditText[]{answer}, R.string.HiddenChatsContinue, values -> {
+        showForm(fragment, getString(R.string.HiddenChatsRecoveryTitle), question, new EditText[]{answer}, getString(R.string.HiddenChatsContinue), values -> {
             background(() -> {
                 boolean valid = TelegyouHiddenChats.verifyRecoveryAnswer(account, values[0]);
                 onUi(() -> {
@@ -214,6 +216,7 @@ public final class TelegyouHiddenChatUi {
                     }
                 });
             });
+            return true;
         });
     }
 
@@ -249,8 +252,8 @@ public final class TelegyouHiddenChatUi {
         }
     }
 
-    private static void showForm(BaseFragment fragment, int title, int message, EditText[] fields,
-                                 int positive, FormSubmit submit) {
+    private static void showForm(BaseFragment fragment, CharSequence title, CharSequence message, EditText[] fields,
+                                 CharSequence positive, FormSubmit submit) {
         if (!isUsable(fragment)) {
             return;
         }
@@ -259,7 +262,7 @@ public final class TelegyouHiddenChatUi {
                 .setMessage(message)
                 .setView(fieldLayout(fragment.getParentActivity(), fields))
                 .setPositiveButton(positive, (d, which) -> { })
-                .setNegativeButton(R.string.Cancel, null)
+                .setNegativeButton(getString(R.string.Cancel), null)
                 .create();
         dialog.show();
         dialog.getButton(-1).setOnClickListener(v -> {
