@@ -46,8 +46,11 @@ that require bundled wheel files are currently unsupported; regular Python
 package requirements use the existing dependency installer.
 
 The in-app store uses the same default Telegram folder as exteraGram, without
-joining channels automatically. Its file entries open the original Telegram
-post, where the normal KGram installation confirmation still applies.
+joining channels automatically. It lists attachments from posts (including rich
+posts), shows names, authors and versions from their metadata, and supports
+search, sorting and category filters. It can open the original post or hand the
+selected file to the normal KGram installation confirmation. Custom Git
+repositories and offline repository indexing are not yet supported.
 
 Archive regression tests (host CPython 3.11 with PyYAML and packaging installed):
 

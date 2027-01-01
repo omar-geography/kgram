@@ -586,5 +586,16 @@
     <string name="ExteraPluginCatalogFolder">Open the source folder in Telegram</string>
     <string name="ExteraPluginCatalogMore">Load more plugins</string>
     <string name="ExteraPluginCatalogEmpty">No plugins or repositories found. You can open the source in Telegram.</string>
-    <string name="ExteraPluginCatalogTapFile">Tap a file to open its Telegram post and install it.</string>
+    <string name="ExteraPluginCatalogPopular">Most viewed</string>
+    <string name="ExteraPluginCatalogCategories">Categories</string>
+    <string name="ExteraPluginCatalogAll">All categories</string>
+    <string name="ExteraPluginCatalogAppearance">Appearance</string>
+    <string name="ExteraPluginCatalogChats">Chats</string>
+    <string name="ExteraPluginCatalogMedia">Media</string>
+    <string name="ExteraPluginCatalogPrivacy">Privacy</string>
+    <string name="ExteraPluginCatalogTools">Tools</string>
+    <string name="ExteraPluginCatalogIntegrations">Integrations</string>
+    <string name="ExteraPluginCatalogFun">Fun</string>
+    <string name="ExteraPluginCatalogLibraries">Libraries</string>
+    <string name="ExteraPluginCatalogPost">View post</string>
 </resources>

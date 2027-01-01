@@ -704,6 +704,10 @@ public class InstallPluginBottomSheet extends BottomSheetWithRecyclerListView {
         }
 
         public static PluginInstallParams of(MessageObject messageObject) {
+            return messageObject == null ? null : of(messageObject, MessageHelper.getPathToMessage(messageObject));
+        }
+
+        public static PluginInstallParams of(MessageObject messageObject, String filePath) {
             if (messageObject == null) {
                 return null;
             }
@@ -718,7 +722,7 @@ public class InstallPluginBottomSheet extends BottomSheetWithRecyclerListView {
                 long sourceId = -messageObject.getDialogId();
                 trusted = BadgesController.INSTANCE.isTrusted(sourceId);
             }
-            return new PluginInstallParams(MessageHelper.getPathToMessage(messageObject), trusted);
+            return new PluginInstallParams(filePath, trusted);
         }
     }
 }
