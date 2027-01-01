@@ -46,7 +46,9 @@
     "5322663361": "owner",
     "5796573266": "developer"
   },
-  "channels": {},
+  "channels": {
+  "1375248316": "official"
+},
   "bots": {
     "telegyouserverconnectionbot": "official"
   }
