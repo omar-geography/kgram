@@ -60,6 +60,7 @@ import java.util.Set;
 public class PluginsActivity extends BasePreferencesActivity implements NotificationCenter.NotificationCenterDelegate {
     private static final int REQUEST_PICK_PLUGIN = 9001;
     private static final int BUTTON_TOGGLE_ENGINE = 1;
+    private static final int BUTTON_OPEN_STORE = 3;
 
     private ActionBarMenuItem searchItem;
     private ActionBarMenuItem installItem;
@@ -191,7 +192,23 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
                     if (!cacheDir.exists() && !cacheDir.mkdirs()) {
                         throw new IllegalStateException("Failed to create plugin import cache dir");
                     }
-                    File file = File.createTempFile("plugin_import_", PluginsConstants.PLUGINS_EXT, cacheDir);
+                    String displayName = resolveDisplayName(uri);
+                    String ext = PluginsConstants.PLUGINS_EXT;
+                    if (!TextUtils.isEmpty(displayName)) {
+                        String lowerName = displayName.toLowerCase(java.util.Locale.ROOT);
+                        if (lowerName.endsWith(".plugin.txt")) {
+                            ext = ".plugin";
+                        } else {
+                            int dot = lowerName.lastIndexOf('.');
+                            if (dot >= 0 && dot < lowerName.length() - 1) {
+                                String cand = lowerName.substring(dot);
+                                if (cand.matches("\\.[a-z0-9]{1,10}")) {
+                                    ext = cand;
+                                }
+                            }
+                        }
+                    }
+                    File file = File.createTempFile("plugin_import_", ext, cacheDir);
                     try (InputStream inputStream = getParentActivity().getContentResolver().openInputStream(uri);
                          OutputStream outputStream = new FileOutputStream(file)) {
                         if (inputStream == null) {
@@ -236,6 +253,12 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (!searching) {
             items.add(createPluginsEngineItem());
+            UItem storeItem = UItem.asButton(
+                    BUTTON_OPEN_STORE,
+                    R.drawable.msg_channel,
+                    "متجر الإضافات"
+            );
+            items.add(storeItem);
             UItem runtimeIssueItem = createRuntimeIssueItem();
             if (runtimeIssueItem != null) {
                 items.add(runtimeIssueItem);
@@ -474,6 +497,10 @@ public class PluginsActivity extends BasePreferencesActivity implements Notifica
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item != null && item.id == BUTTON_TOGGLE_ENGINE) {
             togglePluginsEngine(view, item);
+        } else if (item != null && item.id == BUTTON_OPEN_STORE) {
+            if (getContext() != null) {
+                Browser.openUrl(getContext(), PluginsConstants.TRUSTED_PLUGINS_URL);
+            }
         }
     }
 
