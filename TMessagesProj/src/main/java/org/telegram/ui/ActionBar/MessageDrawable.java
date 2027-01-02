@@ -196,7 +196,7 @@ public class MessageDrawable extends Drawable {
         return matrix;
     }
 
-    protected int getColor(int key) {
+    public int getColor(int key) {
         if (currentType == TYPE_PREVIEW) {
             return Theme.getColor(key);
         }
