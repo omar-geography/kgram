@@ -587,5 +587,16 @@
     <string name="ExteraPluginCatalogFolder">فتح مجلد القنوات في تيليجرام</string>
     <string name="ExteraPluginCatalogMore">عرض المزيد من الإضافات</string>
     <string name="ExteraPluginCatalogEmpty">لم يُعثر على إضافات أو مستودعات. يمكنك فتح المصدر في تيليجرام.</string>
-    <string name="ExteraPluginCatalogTapFile">اضغط على ملف لفتح منشوره في تيليجرام وتثبيته.</string>
+    <string name="ExteraPluginCatalogPopular">الأكثر مشاهدة</string>
+    <string name="ExteraPluginCatalogCategories">التصنيفات</string>
+    <string name="ExteraPluginCatalogAll">كل التصنيفات</string>
+    <string name="ExteraPluginCatalogAppearance">المظهر</string>
+    <string name="ExteraPluginCatalogChats">المحادثات</string>
+    <string name="ExteraPluginCatalogMedia">الوسائط</string>
+    <string name="ExteraPluginCatalogPrivacy">الخصوصية</string>
+    <string name="ExteraPluginCatalogTools">الأدوات</string>
+    <string name="ExteraPluginCatalogIntegrations">التكاملات</string>
+    <string name="ExteraPluginCatalogFun">الترفيه</string>
+    <string name="ExteraPluginCatalogLibraries">المكتبات</string>
+    <string name="ExteraPluginCatalogPost">عرض المنشور</string>
 </resources>

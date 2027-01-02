@@ -56,6 +56,44 @@ def _index(archive):
     return files
 
 
+class _ElyxYamlLoader(yaml.SafeLoader):
+    """Allow ordinary anchors/merge keys, but bound the graph before construction."""
+
+    def compose_node(self, parent, index):
+        depth = getattr(self, "_elyx_depth", 0)
+        if depth >= 64:
+            raise ValueError("Elyx YAML nesting limit exceeded")
+        self._elyx_depth = depth + 1
+        try:
+            return super().compose_node(parent, index)
+        finally:
+            self._elyx_depth = depth
+
+    def construct_document(self, node):
+        active = set()
+        remaining = 20_000
+
+        def visit(item, depth):
+            nonlocal remaining
+            remaining -= 1
+            if id(item) in active:
+                raise ValueError("Cyclic YAML aliases in Elyx data")
+            if depth >= 64 or remaining < 0:
+                raise ValueError("Elyx YAML expansion limit exceeded")
+            active.add(id(item))
+            if isinstance(item, yaml.MappingNode):
+                for key, value in item.value:
+                    visit(key, depth + 1)
+                    visit(value, depth + 1)
+            elif isinstance(item, yaml.SequenceNode):
+                for value in item.value:
+                    visit(value, depth + 1)
+            active.remove(id(item))
+
+        visit(node, 0)
+        return super().construct_document(node)
+
+
 def _mapping(archive, files, name, optional=False):
     entry = files.get(name)
     if entry is None and optional:
@@ -66,10 +104,10 @@ def _mapping(archive, files, name, optional=False):
     if name.endswith(".json"):
         value = json.loads(text)
     else:
-        # The format needs simple configuration, not YAML aliases or object tags.
-        if any(isinstance(event, yaml.AliasEvent) for event in yaml.parse(text, Loader=yaml.SafeLoader)):
-            raise ValueError(f"YAML aliases are not supported in Elyx data: {name}")
-        value = yaml.safe_load(text)
+        try:
+            value = yaml.load(text, Loader=_ElyxYamlLoader)
+        except (ValueError, yaml.YAMLError) as exc:
+            raise ValueError(f"Invalid YAML in Elyx data {name}: {exc}") from exc
     if value is None:
         return {}
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
@@ -121,12 +159,13 @@ def read_metadata(file_path):
     with ZipFile(file_path) as archive:
         files, refmap, meta, _ = _read(archive)
         loc = _strings(archive, files, refmap)
-        fields = ("id", "name", "description", "version", "icon", "author", "min_version", "app_version", "sdk_version", "requirements")
+        fields = ("id", "name", "description", "version", "icon", "author", "min_version", "app_version", "sdk_version", "requirements", "category")
         props = {k: str(meta[k]).strip() for k in fields
                  if isinstance(meta.get(k), (str, int, float)) and not isinstance(meta[k], bool)}
-        requirements = meta.get("requirements")
-        if isinstance(requirements, list) and all(isinstance(x, str) for x in requirements):
-            props["requirements"] = ",".join(requirements)
+        for key in ("requirements", "category"):
+            entries = meta.get(key)
+            if isinstance(entries, list) and all(isinstance(x, str) for x in entries):
+                props[key] = ",".join(entries)
         if "description" in props:
             props["description"] = re.sub(r"\{(\w+)\}", lambda m: str(loc.get("en", {}).get(m[1], m[0])), props["description"])
         return props

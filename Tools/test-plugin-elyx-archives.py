@@ -50,6 +50,31 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(metadata["sdk_version"], ">=1.4.0")
         self.assertEqual(metadata["requirements"], "requests,PyYAML")
 
+    def test_supports_alias_and_merge_keys_in_eaf_metadata(self):
+        file = self.make("BlurBGMessage.eaf", {
+            "refmap.yml": "metainfo: BlurBGMessage/meta.yml\nmain: BlurBGMessage/main.py\n",
+            "BlurBGMessage/meta.yml": "common: &common\n  author: Test author\n  version: '2.0'\n"
+                                      "<<: *common\nid: blur_test\nname: &title Blur\ndescription: *title\n",
+            "BlurBGMessage/main.py": "value = 42",
+        })
+        self.assertEqual(_archive.read_metadata(file), {"id": "blur_test", "name": "Blur",
+                         "description": "Blur", "version": "2.0", "author": "Test author"})
+        self.addCleanup(_archive.unload, "blur_test")
+        self.assertEqual(_archive.load_module(file, "blur_test", self.cache).value, 42)
+
+    def test_rejects_recursive_aliases_oversized_expansions_and_python_tags(self):
+        expanded = "a0: &a0 [leaf]\n" + "".join(
+            f"a{i}: &a{i} [*a{i-1}, *a{i-1}]\n" for i in range(1, 21)
+        )
+        for data, error in (("value: &loop [*loop]", "Cyclic YAML aliases"),
+                            (expanded, "expansion limit exceeded"),
+                            ("value: !!python/name:builtins.print ''", "could not determine a constructor")):
+            with self.subTest(error=error):
+                file = self.make("invalid.eaf", {"metainfo.yml": "id: example\nname: Example\n" + data,
+                                                 "main.py": "value = 42"})
+                with self.assertRaisesRegex(ValueError, error):
+                    _archive.read_metadata(file)
+
     def test_runs_nested_source_with_scoped_imports_assets_and_localization(self):
         for plugin_id, value in (("sample_one", 42), ("sample_two", 5)):
             self.addCleanup(_archive.unload, plugin_id)

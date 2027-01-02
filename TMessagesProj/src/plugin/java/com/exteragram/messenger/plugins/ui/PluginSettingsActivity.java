@@ -206,9 +206,12 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
 
     @Override
     public boolean onFragmentCreate() {
+        if (!super.onFragmentCreate()) {
+            return false;
+        }
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsRegistered);
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsUnregistered);
-        return super.onFragmentCreate();
+        return true;
     }
 
     @Override
@@ -279,7 +282,8 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
                             items.addAll(((PythonPluginsEngine) engine).parsePySettingDefinitions(result.asList()));
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable error) {
+                    FileLog.e("Failed to rebuild plugin settings", error);
                 }
                 AndroidUtilities.runOnUIThread(new Runnable() {
                     @Override
@@ -368,7 +372,12 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
         }, new Utilities.Callback5Return<UItem, View, Integer, Float, Float, Boolean>() {
             @Override
             public Boolean run(UItem item, View view, Integer position, Float x, Float y) {
-                return onLongClick(item, view, position.intValue(), x.floatValue(), y.floatValue());
+                try {
+                    return onLongClick(item, view, position.intValue(), x.floatValue(), y.floatValue());
+                } catch (Throwable error) {
+                    FileLog.e("Plugin settings long click failed", error);
+                    return false;
+                }
             }
         });
         // the glass header floats over the list: the sections decoration draws the cards
@@ -455,7 +464,13 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
         if (plugin == null) {
             return;
         }
-        List<SettingItem> definitions = settingItems != null ? settingItems : PluginsController.getInstance().getPluginSettingsList(plugin.getId());
+        List<SettingItem> definitions;
+        try {
+            definitions = settingItems != null ? settingItems : PluginsController.getInstance().getPluginSettingsList(plugin.getId());
+        } catch (Throwable error) {
+            FileLog.e("Failed to read plugin settings", error);
+            return;
+        }
         if (definitions == null || definitions.isEmpty()) {
             return;
         }
@@ -464,8 +479,12 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
         for (SettingItem definition : definitions) {
             collectTranslatableTexts(definition, texts);
         }
-        translation.check(texts);
-        updateTranslateButton();
+        try {
+            translation.check(texts);
+            updateTranslateButton();
+        } catch (Throwable error) {
+            FileLog.e("Failed to translate plugin settings", error);
+        }
 
         boolean foundTarget = false;
         for (SettingItem item : definitions) {
@@ -638,8 +657,8 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
                 default:
                     return null;
             }
-        } catch (Exception e) {
-            FileLog.e(e);
+        } catch (Throwable error) {
+            FileLog.e("Failed to create a plugin setting row", error);
             return null;
         }
     }
@@ -663,7 +682,16 @@ public class PluginSettingsActivity extends BaseFragment implements Notification
         return item != null && item.object instanceof String ? (String) item.object : null;
     }
 
-    private void onClick(final UItem item, View view, int position, float x, float y) {
+    // Also called by exteraGram-compatible custom settings cards via the Java bridge.
+    public void onClick(final UItem item, View view, int position, float x, float y) {
+        try {
+            handleClick(item, view);
+        } catch (Throwable error) {
+            FileLog.e("Plugin settings click failed", error);
+        }
+    }
+
+    private void handleClick(final UItem item, View view) {
         if (item == null || plugin == null) {
             return;
         }

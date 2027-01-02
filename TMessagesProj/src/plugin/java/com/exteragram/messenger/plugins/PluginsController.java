@@ -877,6 +877,17 @@ public class PluginsController implements PluginsHooks {
         }
     }
 
+    /** A catalog download supplies the exact cached file but keeps the original message provenance. */
+    public void showInstallDialog(BaseFragment baseFragment, MessageObject messageObject, File downloadedFile) {
+        try {
+            if (messageObject != null && downloadedFile != null && downloadedFile.isFile()) {
+                showInstallDialog(baseFragment, InstallPluginBottomSheet.PluginInstallParams.of(messageObject, downloadedFile.getAbsolutePath()), messageObject);
+            }
+        } catch (Throwable t) {
+            showInstallDialogError(baseFragment, downloadedFile != null ? downloadedFile.getName() : null, t);
+        }
+    }
+
     public void showInstallDialog(BaseFragment baseFragment, String filePath, boolean external) {
         try {
             showInstallDialog(baseFragment, new InstallPluginBottomSheet.PluginInstallParams(filePath, external), null);

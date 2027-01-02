@@ -22,7 +22,7 @@ public class CustomSetting extends SettingItem {
 
     public CustomSetting(UItem item, PyObject onClickCallback, PyObject createSubFragmentCallback, PyObject onLongClickCallback, String linkAlias) {
         this(onClickCallback, createSubFragmentCallback, onLongClickCallback, linkAlias);
-        this.item = item;
+        setItem(item);
     }
 
     public CustomSetting(Factory<?> factory, PyObject onClickCallback, PyObject createSubFragmentCallback, PyObject onLongClickCallback, String linkAlias) {
@@ -55,7 +55,13 @@ public class CustomSetting extends SettingItem {
     }
 
     public void setItem(UItem item) {
+        if (this.item != null && this.item.object2 == this) {
+            this.item.object2 = null;
+        }
         this.item = item;
+        if (item != null) {
+            item.object2 = this;
+        }
     }
 
     public Factory<?> getFactory() {

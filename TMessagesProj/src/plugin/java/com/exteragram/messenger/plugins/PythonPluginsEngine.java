@@ -70,6 +70,7 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -1600,7 +1601,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                         if (targetReplaced || previousMoved) {
                             try {
                                 if (targetReplaced && !previousFile.equals(targetFile)) {
-                                    Os.unlink(targetFile.getAbsolutePath());
+                                    Files.deleteIfExists(targetFile.toPath());
                                 }
                                 Os.rename(backupFile.getAbsolutePath(), previousFile.getAbsolutePath());
                             } catch (Throwable restoreError) {
@@ -1791,8 +1792,9 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
             }
             getPluginsController().invalidatePluginSettings(pluginId);
             return null;
-        } catch (Exception e) {
-            FileLog.e("Failed to load plugin settings", e);
+        } catch (Throwable error) {
+            FileLog.e("Failed to load plugin settings", error);
+            getPluginsController().invalidatePluginSettings(pluginId);
             return null;
         }
     }
@@ -2165,7 +2167,7 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         if (raw.charAt(0) == '\uFEFF') {
             raw = raw.substring(1);
         }
-        String[] keys = {"id", "name", "description", "author", "version", "icon", "min_version", "app_version", "sdk_version"};
+        String[] keys = {"id", "name", "description", "author", "version", "icon", "min_version", "app_version", "sdk_version", "category"};
         for (String key : keys) {
             if (!TextUtils.isEmpty(out.get(key))) {
                 continue;
@@ -2560,7 +2562,18 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
         if (plugin == null) {
             return;
         }
-        AndroidUtilities.runOnUIThread(() -> baseFragment.presentFragment(new PluginSettingsActivity(plugin)));
+        if (baseFragment == null || !AndroidUtilities.isActivityRunning(baseFragment.getParentActivity())) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                if (baseFragment.getParentActivity() != null) {
+                    baseFragment.presentFragment(new PluginSettingsActivity(plugin));
+                }
+            } catch (Throwable error) {
+                FileLog.e("Failed to open plugin settings for " + plugin.getId(), error);
+            }
+        });
     }
 
     @Override
@@ -2608,8 +2621,17 @@ public class PythonPluginsEngine implements PluginsController.PluginsEngine {
                         .setSettingsLinkPrefix(String.join(":", Arrays.copyOf(path, path.length - 1)));
             }
             PluginSettingsActivity finalActivity = activity;
-            AndroidUtilities.runOnUIThread(() -> baseFragment.presentFragment(finalActivity));
-            AndroidUtilities.runOnUIThread(finalActivity::checkTargetSetting);
+            if (baseFragment == null || !AndroidUtilities.isActivityRunning(baseFragment.getParentActivity())) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    baseFragment.presentFragment(finalActivity);
+                    finalActivity.checkTargetSetting();
+                } catch (Throwable error) {
+                    FileLog.e("Failed to open plugin setting " + settingId, error);
+                }
+            });
         });
     }
 

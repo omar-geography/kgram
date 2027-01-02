@@ -25,6 +25,7 @@ _ATTR_MAP = {
     "__sdk_version__": "sdk_version",
     "__requirements__": "requirements",
     "__min_version__": "min_version",
+    "__category__": "category",
 }
 
 
@@ -36,7 +37,7 @@ def _PKs():
 def _normalize_value(key, value):
     if value is None:
         return None
-    if key == "requirements":
+    if key in ("requirements", "category"):
         if isinstance(value, (list, tuple)):
             return ",".join(str(v) for v in value)
         return str(value)
