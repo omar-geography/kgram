@@ -7217,7 +7217,7 @@ public class Theme {
             for (int a = 0; a < 2; a++) {
                 msgDrawable[a] = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, a == 1, false) {
                     @Override
-                    protected int getColor(int key) {
+                    public int getColor(int key) {
                         int index = colors.indexOfKey(key);
                         if (index > 0) {
                            return colors.valueAt(index);

@@ -78,7 +78,7 @@ public class ThemePreviewDrawable extends BitmapDrawable {
         for (int a = 0; a < 2; a++) {
             messageDrawable[a] = new MessageDrawable(MessageDrawable.TYPE_PREVIEW, a == 1, false) {
                 @Override
-                protected int getColor(int key) {
+                public int getColor(int key) {
                     Integer color = colors.get(key);
                     if (color == null) {
                         return Theme.getColor(key);
