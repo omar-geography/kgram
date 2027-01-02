@@ -39,7 +39,10 @@ public class WallpaperBitmapProvider {
                 sourceColor.setColor(Color.BLACK);
                 return sourceColor;
             }
-            sourceBitmap.setBitmap(motionDrawable.getBitmap());
+            // MotionBackgroundDrawable exposes its unblurred gradient bitmap. Blur it here so
+            // glass consumers that sample GlassSourceBitmap (including BlurBGMessage) receive
+            // an actual frosted source, just as they do for BitmapDrawable wallpapers.
+            sourceBitmap.setBitmap(blurredFromBitmap.get(motionDrawable.getBitmap()));
             return sourceBitmap;
         }
 
