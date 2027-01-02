@@ -20131,6 +20131,9 @@ public class ChatActivity extends BaseFragment implements
             shouldHaveLightStatusBarIcons = statusBarBrightness <= 0.721f;
             shouldHaveLightNavigationBarIcons = navigationBarBrightness <= 0.9f;
 
+            if (source instanceof GlassSourceBitmap && getMeasuredWidth() > 0) {
+                ((GlassSourceBitmap) source).setParentSize(getMeasuredWidth() - insetSystemLeft - insetSystemRight, getMeasuredHeight(), 0);
+            }
             navbarContentSourceWallpaper.setSource(source);
             invalidateGlassSources();
             if (chatActivityFadeView != null) {
